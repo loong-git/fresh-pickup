@@ -323,10 +323,11 @@
 
     <!-- ============ 9. 底部操作栏（保留 grabbed 分栏机制） ============ -->
     <view class="bottom-bar" :class="{ 'bar-split': grabbed }">
-      <!-- 空车：整条直角大红块按钮 -->
-      <button v-if="!grabbed" class="btn-grab" @click="addToCart">
-        <text class="grab-main">⚡立即抢购</text>
-        <text class="grab-sub">仅剩 {{ countdownText }}.{{ countdownTenth }}</text>
+      <!-- 空车：整条直角大块按钮（P11-27 D2/D3：抢购/加购按 isSeckillNow 分流——秒杀件现状逐字不变；
+           非秒杀件=「加入购物车」（与首页列表卡逐字同文、无 ⚡，主色红与抢购件深红区分）+ grab-sub 倒计时行 v-if 不渲染） -->
+      <button v-if="!grabbed" class="btn-grab" :class="{ 'btn-grab-cart': !isSeckillNow }" @click="addToCart">
+        <text class="grab-main">{{ isSeckillNow ? '⚡立即抢购' : '加入购物车' }}</text>
+        <text class="grab-sub" v-if="isSeckillNow">仅剩 {{ countdownText }}.{{ countdownTenth }}</text>
       </button>
       <!-- 购物车非空：三段分栏 -->
       <block v-else>
@@ -339,10 +340,10 @@
           <text class="pay-main">去支付¥{{ payText }} ›</text>
           <text class="pay-sub" v-if="showCartSaving">已减 ¥{{ savingText }}</text>
         </view>
-        <!-- 右：直角大红块两行，点击加购可连续累加（到限购只提示） -->
-        <button class="btn-grab btn-grab-right" @click="addToCart">
-          <text class="grab-main">⚡立即抢购</text>
-          <text class="grab-sub">仅剩 {{ countdownText }}.{{ countdownTenth }}</text>
+        <!-- 右：直角大块两行，点击加购可连续累加（到限购只提示）；P11-27 D2/D3 抢购/加购分流判据同空车钮 -->
+        <button class="btn-grab btn-grab-right" :class="{ 'btn-grab-cart': !isSeckillNow }" @click="addToCart">
+          <text class="grab-main">{{ isSeckillNow ? '⚡立即抢购' : '加入购物车' }}</text>
+          <text class="grab-sub" v-if="isSeckillNow">仅剩 {{ countdownText }}.{{ countdownTenth }}</text>
         </button>
       </block>
     </view>
@@ -459,6 +460,13 @@ export default {
       if (d.seckillActive === false) return ''
       if (!this.$store.getters.hasRealOriginalPrice(d.price, d.seckillPrice)) return ''
       return this.fmtPrice(d.price)
+    },
+    // ==================== P11-27 D1 底栏红绿判据单一真源 ====================
+    // 与推荐卡/首页列表卡全域 CTA 判据一字同源（dish.seckill && seckillActive !== false，两条件）；
+    // 刻意不含 seckillPrice != null——价 NULL 脏数据件的按钮文案跟全域 CTA 判据，
+    // 红条渲染守卫（seckill-wrap 三条件）是另一层，不受本判据影响
+    isSeckillNow() {
+      return !!(this.dish.seckill && this.dish.seckillActive !== false)
     },
     // ==================== P11-8 D8 购物车栏实时窗口口径（照 index.vue P11-7 形状） ====================
     // 购物车栏合计/已减不再恒读快照 getter（跨窗口翻转会说谎），逐行经 rowUnitPrice/rowUnitSave
@@ -1138,6 +1146,11 @@ export default {
 /* uni-button 显式覆盖：直角大红块、无默认边框圆角与 line-height:2.55 */
 .btn-grab { width: 100%; background-color: var(--c-danger); color: #FFFFFF; border: none; border-radius: 0; padding: 14rpx 0 22rpx; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8rpx; line-height: 1.3; font-size: 26rpx; }
 .btn-grab::after { border: none; }
+/* P11-27 D3 非秒杀件加购钮（轮17 浏览器实拍纠正）：P11-13 全站翻红后全域非秒杀加购钮事实口径
+   =var(--c-primary) 主色红（首页列表卡 .add-btn / 搜索页榜单卡同源），抢购件走 --c-danger 深红，
+   两红靠色深区分（--c-ok 绿在 C 端 CTA 无使用先例，不发明第三形态）；仅覆盖背景色分流，
+   直角大块形状/白字/两行结构全部继承 .btn-grab 不新造第二形状（源顺序在 .btn-grab 后，覆盖生效） */
+.btn-grab-cart { background-color: var(--c-primary); }
 .grab-main { font-size: 26rpx; font-weight: 700; line-height: 1.3; }
 .grab-sub { font-size: 24rpx; opacity: .9; letter-spacing: 1rpx; font-variant-numeric: tabular-nums; line-height: 1.3; }
 
