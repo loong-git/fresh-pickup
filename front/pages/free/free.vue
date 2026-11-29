@@ -738,11 +738,12 @@ export default {
       // 不再声称「已为您筛选免费领取订单」——那枚筛选页面上根本不存在
       this.showToast('已打开订单列表，免费领订单可按时间与金额辨认')
     },
-    // 「规则」弹窗（门槛口径/截单口径/限量口径，金额随 current.threshold 动态拼入；门槛按购物车重算口径）
+    // 「规则」弹窗（门槛口径/截单口径/限量口径，金额随 current.threshold 动态拼入；门槛按当日实付口径，
+    // P11-28 S1 起与后端 claim 判定/大按钮/首页凑单条单源——本行 P11-33 修正，勿回退购物车口径）
     onRules() {
       uni.showModal({
         title: '活动规则',
-        content: `每人每日限领 1 份\n购物车满 ${this.fmtThreshold(this.threshold)} 元可获得领取资格（免费商品不计入门槛金额）\n当日 23:00 截单，免费商品凭 0 元订单到自提点随单自提\n数量有限先到先得`,
+        content: `每人每日限领 1 份\n当日实付满 ${this.fmtThreshold(this.threshold)} 元可获得领取资格（免费商品不计入实付金额）\n当日 23:00 截单，免费商品凭 0 元订单到自提点随单自提\n数量有限先到先得`,
         showCancel: false,
         confirmText: '我知道了',
         confirmColor: '#E1251B'
