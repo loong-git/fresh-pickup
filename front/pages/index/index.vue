@@ -362,10 +362,11 @@
           <text class="manage-count">已选 {{ checkedCount }} 件</text>
           <button class="btn-manage-delete" @click="onDeleteChecked"><text>删除</text></button>
         </view>
-        <!-- P11-14-4（D3/D4）凑单提示：免费领活动 online 且差额>0 时显于结算栏上方；编辑模式不显；
-             达标(=0)不显（免费页自行引导）。差额购物车口径实时算（P11-10 I4/I5 同族），只读展示纯导航 -->
+        <!-- P11-14-4（D3/D4）凑单提示，P11-31 D2 差额切实付口径：免费领活动 online 且差额>0 时显于结算栏上方；
+             编辑模式不显；达标(=0)不显（免费页自行引导）。差额=后端 current 端点 remainingToThreshold
+             （当日实付口径，onShow loadFreeBrief 刷新——加购不再即时变动该数值，支付成功返回首页后跟上），只读展示纯导航 -->
         <view v-if="freeRemaining > 0 && !editingCart" class="cart-free-hint" @click="goFreeZone">
-          <text class="cfh-text">再挑 {{ fmtPrice(freeRemaining) }} 元可 0 元领商品</text>
+          <text class="cfh-text">今日实付还差 {{ fmtPrice(freeRemaining) }} 元可 0 元领商品</text>
           <text class="cfh-go">去凑单 ›</text>
         </view>
         <!-- 常规模式底部合计栏（无勾选框：加购默认勾选 + 退出管理时复位全选，已选恒等于全部；空车支付按钮置灰禁用） -->
@@ -504,8 +505,8 @@
       :dish-emoji="homeGuideDish.emoji"
       :dish-bg="homeGuideDish.bgColor"
       :threshold="homeGuideThreshold"
-      :remaining="homeGuideRemaining"
-      :reached="homeGuideReached"
+      :remaining="guideRemaining"
+      :reached="guideReached"
       @close="closeHomeGuide"
       @go-order="goHomeGuideOrder"
     />
@@ -664,13 +665,15 @@ export default {
       homeGuideVisible: false,     // 显隐（数据就绪后再置 true，避免闪空）
       homeGuideDish: { name: '', image: '', emoji: '🎁', bgColor: '#FFF3E0' }, // 弹窗商品（pool[0]/dish 归一化）
       homeGuideThreshold: 0,       // 满额门槛（元）
-      homeGuideRemaining: 0,       // 距门槛差额（元，后端 remainingToThreshold）
-      homeGuideReached: false,     // 是否已达门槛（remaining<=0，切换副标题文案）
+      homeGuideRemaining: 0,       // 弹窗差额兜底源（元，showHomeGuide 个体拉取的后端 remainingToThreshold；
+                                   // P11-31 D3 弹窗主源已切 guideRemaining=freeBrief.remainingToThreshold，
+                                   // 此处仅 loadFreeBrief 静默失败时兜底，同端点同口径）
       // P11-14-3 浏览足迹，onShow 从 storage 刷新
       browseHistory: [],
-      // P11-14-4 引入、P11-16 批A 扩充：免费领活动简报（onShow 刷新，见 loadFreeBrief）——
-      // online 活动在线态 / threshold 门槛 / freeDishId 当前免费商品 id（凑单差额排除判据，null=未知不排除）
-      freeBrief: { online: false, threshold: 0, freeDishId: null }
+      // P11-14-4 引入、P11-16 批A 扩充，P11-31 D1/D2 补实付口径差额：免费领活动简报（onShow 刷新，见
+      // loadFreeBrief）——online 活动在线态 / threshold 门槛 / freeDishId 当前免费商品 id（null=未知不排除）/
+      // remainingToThreshold 距门槛差额（当日实付口径，凑单条与引导弹窗统一数据源）
+      freeBrief: { online: false, threshold: 0, freeDishId: null, remainingToThreshold: 0 }
     }
   },
   computed: {
@@ -693,17 +696,25 @@ export default {
     liveShowCartSaving() {
       return Number(this.liveCartSaving) > 0
     },
-    // P11-16 批A（A-D1/A-D2）凑单差额：口径对齐后端 recalcCartTotal 挂牌价真源（free 页 cartNoFreeTotal
-    // 同族）——Σ 取快照挂牌价 item.price，不用 rowUnitPrice（秒杀窗口内秒价会与 free 页/后端产生
-    // 「再挑X元 vs 已达标」互斥矛盾）；免费项（id===freeBrief.freeDishId）排除与 free 页同族 String 归一
-    // （免费件可被当普通商品加购，0 元随赠不占门槛）
+    // P11-31 D2 凑单差额切实付口径（原 P11-16 批A 本地购物车 Σ 挂牌价 reduce 已删）：差额直接取后端
+    // current 端点 remainingToThreshold（当日实付口径，与 free 页/结算链同源——P11-28 S1/P11-30 已把
+    // 门槛判定统一到实付，此处收口首页凑单条）。onShow loadFreeBrief 刷新：加购不再即时变动该数值
+    // （实付口径预期），支付成功返回首页 onShow 后跟上；匿名态后端 remainingToThreshold=threshold
+    // （实付 0）显「还差 50」合理不特判。与购物车解耦，空车也按实付口径展示
     freeRemaining() {
-      if (!this.freeBrief.online || !this.cart || this.cart.length === 0) return 0
-      const sum = this.cart.reduce((total, item) => {
-        if (this.freeBrief.freeDishId != null && item && String(item.id) === String(this.freeBrief.freeDishId)) return total
-        return total + (Number(item.price) || 0) * (Number(item.quantity) || 0)
-      }, 0)
-      return Math.max(0, +(this.freeBrief.threshold - sum).toFixed(2))
+      if (!this.freeBrief.online) return 0
+      return Math.max(0, Number(this.freeBrief.remainingToThreshold) || 0)
+    },
+    // P11-31 D3 引导弹窗 remaining：主源与凑单条同源 freeBrief.remainingToThreshold（实付口径，
+    // 保证弹窗副标题与凑单条数字恒一致）；freeBrief 未就绪（loadFreeBrief 静默失败）回退
+    // showHomeGuide 个体拉取的 homeGuideRemaining（同端点同兜底口径）。reached 从 remaining 派生，
+    // 与副标题文案恒一致（剩余 0 → 达标态「已满X元」）
+    guideRemaining() {
+      if (this.freeBrief.online) return this.freeRemaining
+      return this.homeGuideRemaining
+    },
+    guideReached() {
+      return this.guideRemaining <= 0
     },
     // 列表商品：'all'（推荐）时不过滤但秒杀商品优先（T-M3-13 排序语义），其余按字典 code 过滤（T-M3-12）
     filteredDishes() {
@@ -1143,6 +1154,8 @@ export default {
     },
     // P11-16 批A（A-D3）：活动简报缓存改 onShow 刷新（对齐 free 页 loadCurrent onShow 同族形状，
     // 活动状态/threshold 中途变更首页即时跟上）；online/threshold 判定照 showHomeGuide 同款口径；
+    // P11-31 D1：补取实付口径差额 remainingToThreshold（后端下发优先，缺省按 threshold - todayPaid
+    // 本地兜底，与 showHomeGuide 弹窗同款兜底），凑单条/引导弹窗统一取该键；
     // 失败静默不显（增强功能不伤主流程）
     async loadFreeBrief() {
       try {
@@ -1153,13 +1166,21 @@ export default {
         if (typeof status !== 'string' || !status) status = data.status
         if (!status) status = (data.dish || (Array.isArray(data.pool) && data.pool.length)) ? 'online' : 'empty'
         const threshold = Number(data.threshold)
+        const effThreshold = Number.isFinite(threshold) && threshold > 0 ? threshold : 50
+        // P11-31 D1：实付口径差额——后端 remainingToThreshold 优先，缺省按 effThreshold - todayPaid 兜底，两位小数钳零
+        let rem = Number(data.remainingToThreshold)
+        if (!Number.isFinite(rem) || rem < 0) {
+          const paid = Number(data.todayPaid)
+          rem = effThreshold - (Number.isFinite(paid) ? paid : 0)
+        }
         // P11-16 批A（A-D2）：免费件 id（dish 单商品优先，回退候选池首位——与 showHomeGuide 弹窗商品同款兜底）
         const briefDish = (data.dish && typeof data.dish === 'object' && data.dish.id != null) ? data.dish
           : ((Array.isArray(data.pool) && data.pool[0] && data.pool[0].id != null) ? data.pool[0] : null)
         this.freeBrief = {
           online: status === 'online',
-          threshold: Number.isFinite(threshold) && threshold > 0 ? threshold : 50,
-          freeDishId: briefDish ? briefDish.id : null
+          threshold: effThreshold,
+          freeDishId: briefDish ? briefDish.id : null,
+          remainingToThreshold: Math.max(0, +Number(rem).toFixed(2))
         }
       } catch (e) { /* 失败静默：凑单提示是增强功能 */ }
     },
@@ -1301,8 +1322,7 @@ export default {
           const paid = Number(data.todayPaid)
           rem = this.homeGuideThreshold - (Number.isFinite(paid) ? paid : 0)
         }
-        this.homeGuideRemaining = Math.max(0, +Number(rem).toFixed(2))
-        this.homeGuideReached = this.homeGuideRemaining <= 0
+        this.homeGuideRemaining = Math.max(0, +Number(rem).toFixed(2)) // P11-31 D3 起为弹窗兜底源（主源 guideRemaining=freeBrief 同键）
         this.homeGuideDish = {
           name: dish.name || '免费商品',
           image: dish.image || '',

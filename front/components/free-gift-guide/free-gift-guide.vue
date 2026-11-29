@@ -1,7 +1,7 @@
 <template>
   <!-- ==================== 免费领商品引导弹窗（free/index 两页共用，easycom 默认约定自动注册） ====================
        视觉对照参考图：全屏半透明遮罩上直接浮一列内容（无白色大面板）——
-       标题（「直接领」金黄高亮）→ 副标题（未达标=再挑选差额 / 达标=已满门槛）→
+       标题（「直接领」金黄高亮）→ 副标题（未达标=今日实付还差差额 / 达标=已满门槛）→
        商品白卡（真实图优先，加载失败回退 emoji+bgColor 色块）→ 金色「去下单」按钮；
        ✕ 挂屏幕右上角（顶部 safe-area 下方），✕/遮罩点击均只回抛 close（本次不弹，不影响下次触发），
        弹出前提（活动 online 且今日未领取）由父页判定，组件不关心登录态/接口 -->
@@ -13,7 +13,7 @@
       <!-- 标题：实付满{threshold}元，可直接领{商品名}（text 嵌套拼接，「直接领」金黄 #FFE14D 高亮） -->
       <text class="fgg-title">实付满{{ fmtNum(threshold) }}元，可<text class="fgg-title-hl">直接领</text>{{ dishName || '免费商品' }}</text>
       <!-- 副标题：未达标提示差额 / 达标改显已满门槛 -->
-      <text class="fgg-sub" v-if="!reached">再挑选{{ fmtNum(remaining) }}元，今天带走免费商品</text>
+      <text class="fgg-sub" v-if="!reached">今日实付还差{{ fmtNum(remaining) }}元，今天带走免费商品</text>
       <text class="fgg-sub" v-else>已满{{ fmtNum(threshold) }}元，直接领走免费商品</text>
       <!-- 商品白卡：dishImage aspectFill 优先，@error/无图回退 emoji+bgColor 色块 -->
       <view class="fgg-card">
