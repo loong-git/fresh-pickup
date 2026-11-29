@@ -26,7 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * </ul>
  * P11-11（R6+B-2 同族）追加：交易写端点 OrderController#cancelOrder 与 pay 面
  * mock-pay/sim-create/sim-pay 挂 USER 10/60s（方法签名均有 ATTR_USER_ID）；
- * wx-notify 是服务器回调直通 + 验签门槛、无用户态，不挂档不进本表（少挂是对的，别当漏挂修）。
+ * wx-notify 是服务器回调直通 + 验签门槛、无用户态——P11-28 S3 起补挂 IP 档 10/60s
+ * （live 验收纠正 60→10：首挂 60/60s 实测 135 连发仅拦 5 发、垃圾审计写放大仍有 60 行/分；
+ * 10/分对微信 24h 最多 15 次的重投节奏依旧零误伤，写放大上限压到 10 行/分），
+ * 本表一并钉住该档防漂移。
  * USER 档对匿名请求的行为已实读 RateLimitInterceptor#bucketKey 确认：userId 为 null 时兜底
  * {@code user:ip:<ip>:<api>}，不报错且生效；但挂档语义仍按端点登录语义分档——
  * 本测试同时钉住「匿名端点挂 IP 档、登录端点挂 USER 档」的口径，防后续漂移。
@@ -44,6 +47,8 @@ class P3GJRateLimitTierTest {
         EXPECTED.put("PayController#mockPay", new Object[]{10, 60, RateLimit.KeyType.USER});
         EXPECTED.put("PayController#simCreate", new Object[]{10, 60, RateLimit.KeyType.USER});
         EXPECTED.put("PayController#simPay", new Object[]{10, 60, RateLimit.KeyType.USER});
+        // P11-28 S3：wx-notify 匿名回调补 IP 档 10/60s（live 纠正 60→10；无用户态，不挂 USER 档）
+        EXPECTED.put("PayController#wxNotify", new Object[]{10, 60, RateLimit.KeyType.IP});
         // P3-J 登录读：USER 30/60s
         EXPECTED.put("CouponController#center", new Object[]{30, 60, RateLimit.KeyType.USER});
         EXPECTED.put("CouponController#myCoupons", new Object[]{30, 60, RateLimit.KeyType.USER});

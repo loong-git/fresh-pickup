@@ -238,6 +238,21 @@ public class PayController {
      *    target_id=订单号或 '-' / detail={"code","httpStatus"} 两键}，运营在 front-admin 审计页直接可查；
      *    判定层那 18 条 reject 分支一处都不自己写，成功结算路径一行都不写。
      */
+    /**
+     * 限流（S3/轮19，档值经 live 验收纠正 60→10）：匿名可达端点补 IP 档 10 次/60s（照
+     * {@code ReviewController#getReviews} 的 {@code keyType = KeyType.IP} 既有档位形状，
+     * 无合适既有档故按注解形状直接给值）。档值依据：微信官方重投节奏 15s/15s/30s/3m/10m/20m/30m/…
+     * （24h4m 全程最多 15 次）——单 IP 10 次/分仍远高于任何合法重投节奏，零误伤风险依旧极低；
+     * 首挂 60/60s 经 live 实测（135 连发仅拦 5 发）对「拦审计写放大」目标不够紧——垃圾 POST 的
+     * 400 验签失败每发照写 1 行 {@code recordNotifyReject} 审计 INSERT（垃圾仍可写 60 行/分），
+     * 收紧到 10/60s 后写放大上限压到 10 行/分。审计写入逻辑零触碰（限流后写放大自然被拦）。
+     * 无登录态、无 {@code ATTR_USER_ID}，挂 IP 档不挂 USER 档（照 P11-11
+     * 「wx-notify 无用户态不挂用户档」的既有口径，档位语义由 RateLimitInterceptor#bucketKey 决定）。
+     * 【债登记，本批不修】被限流时 HTTP 状态是 200 + body code 429（全站 ResponseUtil 信封既有约定），
+     * 对微信「只看 HTTP 状态码」的重试语义不友好——真实回调撞桶概率极低（10/分 vs 24h 15 次），
+     * 且改 HTTP 状态语义属全站信封纪律范围，不在本批动。
+     */
+    @RateLimit(keyType = RateLimit.KeyType.IP, limit = 10, windowSeconds = 60)
     @PostMapping("/{orderId}/wx-notify")
     public ResponseEntity<Map<String, String>> wxNotify(@PathVariable("orderId") String orderId,
                                                         @RequestBody(required = false) String body,

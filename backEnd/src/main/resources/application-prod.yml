@@ -28,3 +28,17 @@ auth:
 # Mock 支付（T-M2-05）：prod 关闭 → /api/pay/{orderId}/mock-pay 返回 404
 pay:
   mock-enabled: false
+
+# 限流（S5/轮19 登记，不修——解析逻辑改动另立批次）：trust-proxy 显式登记为 false（与
+# RateLimitInterceptor/AdminAuthServiceImpl/PayController 三处 @Value 缺省值同值同源）。
+# 部署前提三行（改键前必读）：
+# ① 覆写语义：trust-proxy=true 仅当反代「覆写」X-Forwarded-For（而非追加）时才安全——
+#    追加形态下 XFF 首跳取值（RateLimitInterceptor#clientIp :174-182 与 PayController#clientIp 同款）
+#    可被客户端伪造/轮换，IP 维度限流（send-code/login 5次/分/IP、wx-notify 10/60s 等）整体失效；
+# ② 最后一跳改法：部署在可信反代后应改为取 XFF「最后一跳」（由最近的可信代理写入的那一跳，
+#    客户端伪造不了）——这是行为变化，须另立批次评审，本批只登记不顺手改；
+# ③ 共享桶可用性影响：保持 false 时客户端 IP 恒取 TCP 对端地址——若 prod 部署在反代后，
+#    全站匿名请求共享同一枚「反代 IP」桶，IP 档限流互相吃配额（误伤面）；容量评估与档位放宽
+#    一并归入 ② 那个批次，不在本批处理。
+rate-limit:
+  trust-proxy: false

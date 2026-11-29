@@ -12,6 +12,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -34,11 +35,46 @@ public class ReviewController {
      *  F-42b 收信封：手工 Map → R.ok(list)；原顶层 total（=list.size()，零信息量）一并去掉，
      *  data 仍是数组本体（C 端两处调用方均按 reviewRes.data 直接取数组）。
      *  P11-2 P3-J：匿名公开读补 IP 档 30/60s（照 StoreController:27 姿势；detail 页一次进页拉
-     *  菜品+评价两条，档位远宽于该节奏，不误伤）。 */
+     *  菜品+评价两条，档位远宽于该节奏，不误伤）。
+     *  S4/轮19：出参逐键白名单重建（返回形状 List&lt;Review&gt; → List&lt;Map&gt;，URL/限流/过滤语义零变）——
+     *  实体直出会带评论者内部 userId（Review.java 无 @JsonIgnore；且不用 @JsonIgnore：它会把商家端
+     *  listByMerchant 行里在用的 userId 键一起砍掉），改照 PartnerOrderServiceImpl/MerchantOrderServiceImpl
+     *  的逐键白名单重拼口径。键集=C 端该端点两消费方实际消费键的并集（实读定案，一个不少一个不多）：
+     *  <ul>
+     *    <li>front/pages/detail/detail.vue 评价预览区：id(:184/:key) reviewer(:186-187) rating(:191)
+     *        content(:193) images(reviewImages :742) replyContent/replyer/replyTime(:204-209 回复气泡)；</li>
+     *    <li>front/pages/review/review.vue 评价列表页（同一 getReviews 端点）：id(:28/:key) reviewer(:194)
+     *        rating(:36) content(:40-41) images(:214) createTime(:50 formatTime)。</li>
+     *  </ul>
+     *  不出的键：userId（本批病根，内部标识）、dishId（路径变量即知）、clientRequestId（F-124 幂等
+     *  内部键）、auditStatus（审核内部状态；pending 行已在 SQL 过滤，其余值透出无意义）。
+     *  商家端评价管理/审核出参（ReviewServiceImpl#listByMerchant 等）零触碰。 */
     @RateLimit(keyType = RateLimit.KeyType.IP, limit = 30, windowSeconds = 60)
     @GetMapping("/api/dishes/{dishId}/reviews")
-    public R<List<Review>> getReviews(@PathVariable Long dishId) {
-        return R.ok(reviewService.getReviewsByDishId(dishId));
+    public R<List<Map<String, Object>>> getReviews(@PathVariable Long dishId) {
+        return R.ok(reviewService.getReviewsByDishId(dishId).stream()
+                .map(this::toPublicReview)
+                .collect(Collectors.toList()));
+    }
+
+    /**
+     * C 端评价行白名单重拼（S4）：键清单即上方 getReviews javadoc 点名的 9 键
+     * （消费方并集），LinkedHashMap 键序=渲染阅读序（身份→内容→图→时间→回复），实体/Mapper 行
+     * 一律不外泄（同 MerchantOrderServiceImpl「未列的列天然不出」纪律）。
+     * images 是 ReviewServiceImpl 批量填充的展示字段（无图恒空数组不出 null）。
+     */
+    private Map<String, Object> toPublicReview(Review r) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", r.getId());
+        row.put("reviewer", r.getReviewer());
+        row.put("rating", r.getRating());
+        row.put("content", r.getContent());
+        row.put("images", r.getImages());
+        row.put("createTime", r.getCreateTime());
+        row.put("replyer", r.getReplyer());
+        row.put("replyContent", r.getReplyContent());
+        row.put("replyTime", r.getReplyTime());
+        return row;
     }
 
     /** 提交评价：@Valid 校验入参（dishId 由路径变量必填），失败返回 400 人话 message；

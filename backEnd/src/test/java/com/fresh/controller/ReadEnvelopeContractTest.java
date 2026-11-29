@@ -14,6 +14,7 @@ import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,6 +31,8 @@ import static org.mockito.Mockito.when;
  * DishController#getDishes / DishController#getDishDetail / ReviewController#getReviews
  * 收进统一信封 R 后，序列化出的顶层键集合恰为 {code, data, message}（顶层 total 已按 F-42b 去除），
  * 且 data 子树与"包装前 service 返回值单独序列化"逐字节相等（证明信封只是外层包装，业务载荷未被动）。
+ * S4/轮19 修订：getReviews 的 data 不再是实体直出——逐键白名单重建后 userId 等内部键不出，
+ * 故该用例的断言改为「白名单 9 键集合 + 病根键 userId 显式排除 + 白名单内值逐键与实体一致」。
  * 404 支（菜品不存在）走 R.fail(R.CODE_NOT_FOUND, ...)，断言 data 显式为 null 键而非缺键——
  * 与 f28 门禁「401 仍显式带 data:null（不是缺键）」同源判据。
  * 序列化用 Jackson2ObjectMapperBuilder.json()，即 Spring Boot MVC 消息转换器同款构造路径
@@ -156,21 +159,36 @@ class ReadEnvelopeContractTest {
     }
 
     @Test
-    void getReviewsReturnsThreeKeyEnvelopeWithUntouchedDataArray() throws Exception {
+    void getReviewsReturnsThreeKeyEnvelopeWithWhitelistedReviewRows() throws Exception {
         ReviewService svc = mock(ReviewService.class);
         List<Review> list = List.of(fixtureReview());
         when(svc.getReviewsByDishId(1L)).thenReturn(list);
         ReviewController controller = new ReviewController();
         inject(controller, "reviewService", svc);
 
-        R<List<Review>> body = controller.getReviews(1L);
+        R<List<Map<String, Object>>> body = controller.getReviews(1L);
         JsonNode root = assertEnvelopeKeys(mapper.valueToTree(body));
 
         assertEquals(200, root.get("code").asInt());
         assertTrue(root.get("data").isArray(), "data 必须仍是数组本体");
-        assertEquals(mapper.readTree(mapper.writeValueAsString(list)).toString(),
-                root.get("data").toString(), "data 子树应与包装前序列化结果逐字节一致");
+        assertEquals(1, root.get("data").size());
         assertFalse(root.has("total"), "顶层不应再有 total 键");
+
+        // S4 白名单逐键点名：C 端该端点两消费方（detail.vue 预览区 + review.vue 列表页）实际
+        // 消费键的并集，恰 9 键一个不少一个不多——内部键 userId/dishId/clientRequestId/auditStatus 一律不出
+        JsonNode row = root.get("data").get(0);
+        assertEquals("[content,createTime,id,images,rating,replyContent,replyTime,replyer,reviewer]",
+                keysOf(row).stream().sorted().collect(java.util.stream.Collectors.joining(",", "[", "]")),
+                "评价行键集合应恰为白名单 9 键（序列化键序按 controller 的 LinkedHashMap，此处集合比较）");
+        // 病根键显式单独断言（防白名单里混进 userId 时上面集合断言被同步改期望而静默放过）
+        assertFalse(row.has("userId"), "匿名评价列表不得直出评论者内部 userId（S4 病根）");
+        // 白名单内的值逐键与实体一致（不是恒真空壳）
+        assertEquals(3, row.get("id").asLong());
+        assertEquals(5, row.get("rating").asInt());
+        assertEquals("很好", row.get("content").asText());
+        assertEquals("王**", row.get("reviewer").asText());
+        assertFalse(row.get("createTime").isNull(),
+                "createTime 值透传（review.vue formatTime 消费）；格式断言不依赖 JSR-310 序列化形态");
     }
 
     @Test

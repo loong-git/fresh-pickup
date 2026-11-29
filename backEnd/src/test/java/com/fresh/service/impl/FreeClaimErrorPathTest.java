@@ -41,7 +41,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -145,25 +144,15 @@ class FreeClaimErrorPathTest {
         return d;
     }
 
-    private static Dish cartDish(String price) {
-        Dish d = new Dish();
-        d.setId(CART_DISH_ID);
-        d.setName("购物车菜");
-        d.setPrice(new BigDecimal(price));
-        d.setStock(99);
-        d.setOnSale(1);
-        d.setMerchantId(1L);
-        return d;
-    }
-
-    /** 铺到「资格/限量判定前的公共通过态」：门槛 50.00 恰好达标，个别用例再覆写指定桩 */
+    /** 铺到「资格/限量判定前的公共通过态」：门槛按 S1 实付口径（当日实付 50.00 恰好达标），个别用例再覆写指定桩 */
     private void stubCommonPath() {
         when(orderMapper.selectOne(any())).thenReturn(null);              // free-键幂等未命中 → 走新建
         when(freeActivityMapper.selectOne(any())).thenReturn(onlineActivity());
         when(freeGoodsPoolMapper.selectCount(any())).thenReturn(1L);      // dishId 在候选池白名单内
         when(dishMapper.selectById(FREE_DISH_ID)).thenReturn(freeDish(5));
         when(merchantMapper.selectById(1L)).thenReturn(activeMerchant());
-        when(dishMapper.selectBatchIds(anyCollection())).thenReturn(List.of(cartDish("50.00")));
+        when(orderMapper.sumTodayPaid(eq(USER_ID), any(LocalDate.class)))
+                .thenReturn(new BigDecimal("50.00"));                     // S1 门槛实付口径：当日实付 50.00 恰达标
         when(freeClaimMapper.selectCount(any())).thenReturn(0L);          // 今日未领
         when(freeActivityMapper.tryClaimQuota(eq(1L), any(LocalDate.class))).thenReturn(1);
     }
@@ -184,7 +173,8 @@ class FreeClaimErrorPathTest {
     }
 
     private List<FreeClaimDTO.ClaimItemDTO> cartPassingThreshold() {
-        return List.of(cartItem(CART_DISH_ID, 1));   // 50.00 × 1 = threshold 50.00
+        // S1 起门槛按实付判定：items 仅保留接收（quantity 1 合法），是否达标由 sumTodayPaid 桩决定
+        return List.of(cartItem(CART_DISH_ID, 1));
     }
 
     // ---------------------------------------------------------------- ① 限量 0 行

@@ -207,14 +207,27 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public Map<String, Object> loginPassword(String phone, String password) {
+        // S2（轮19）：密码路径补按手机号失败锁——此前只有端点 IP 桶（AuthController:53），换 IP 可对
+        // 固定手机号持续爆破。复用 F-65 验证码失败锁同一把锁：同 codeFails map、同
+        // CODE_FAIL_LOCK_THRESHOLD/CODE_FAIL_LOCK_TTL_MILLIS 常量、同 429 信封形状，5 次/10 分钟口径
+        // 与验证码路径逐字一致。锁住的是「这个手机号的登录」而非某一张码，故：
+        // ① 锁定窗口内连正确口令也拒（照验证码锁「锁优先于比对」语义）；
+        // ② 验证码路径答错烧掉的计数同样计入密码路径（合并计数，防两路径交替摊薄单路径阈值），
+        //    反之密码爆破 5 次也会锁住验证码登录——同一把锁管手机号的全部登录通道。
+        // 不加新组件不引入 Redis：内存态单实例有效是全仓已登记债务，本批不扩大。
+        long now = System.currentTimeMillis();
+        assertPasswordNotLocked(phone, now);
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone));
         // 未注册与未设置密码统一引导验证码登录：不给"手机号是否注册"的枚举探测信号（与 login 验证码话术同思路）
         if (user == null || !hasPassword(user)) {
             throw new BizException("该手机号尚未设置密码，请先使用验证码登录");
         }
         if (!PasswordUtil.verify(password == null ? "" : password, user.getPasswordHash())) {
+            recordPasswordFail(phone, now);
             throw new BizException("手机号或密码错误");
         }
+        // 验密成功清失败计数（与 login 验码成功后 codeFails.remove 同口径）：本人已证明，不背旧账
+        codeFails.remove(phone);
         // F-122：判封禁必须在密码校验之后——否则会给未持密码者一个手机号状态探测信号
         if (User.STATUS_BANNED.equals(user.getStatus())) {
             throw new BizException(R.CODE_FORBIDDEN, "账号已被封禁");
@@ -370,5 +383,49 @@ public class AuthServiceImpl implements AuthService {
 
     /** 验证码失败记录（F-65）：窗口内已答错次数 + 锁到期时间戳（0=未锁） */
     private record CodeFail(int count, long lockUntil) {
+    }
+
+    // ---------------------------------------------------------------
+    // S2（轮19）：密码登录按手机号失败锁——复用验证码失败锁（F-65）同一把锁
+    // ---------------------------------------------------------------
+
+    /**
+     * 密码登录失败锁检查（S2）。与 {@link #assertCodeNotLocked} 共用 {@link #codeFails} 同一把锁
+     * （同 map/同 {@code CODE_FAIL_LOCK_THRESHOLD}/{@code CODE_FAIL_LOCK_TTL_MILLIS}/同 429 信封形状），
+     * 口径与验证码路径逐字一致（5 次/10 分钟；剩余时长真实差值向上取整经
+     * {@code data.retryAfterSeconds} 下发）。锁定窗口内连正确口令也拒——照验证码锁
+     * 「锁优先于比对」语义。必须在一任何比对（含「未设置密码」引导句）之前调用，
+     * 与 {@code assertCodeNotLocked} 的调用纪律同款。独立成方法只为让锁定日志与验证码路径
+     * 区分来源（审计排查时不被「验证码」字样误导），锁本体是同一份内存态。
+     */
+    private void assertPasswordNotLocked(String phone, long now) {
+        CodeFail fail = codeFails.get(phone);
+        if (fail == null || fail.lockUntil() <= now) {
+            return;
+        }
+        long retryAfterSeconds = (fail.lockUntil() - now + 999) / 1000;
+        log.warn("密码登录失败锁定期内被拒: phone={}, 剩余={}s", mask(phone), retryAfterSeconds);
+        throw new BizException(R.CODE_TOO_MANY_REQUESTS, R.MSG_TOO_MANY_REQUESTS,
+                Map.of("retryAfterSeconds", retryAfterSeconds));
+    }
+
+    /**
+     * 密码答错记账（S2）。与 {@link #recordCodeFail} 同 map 同口径：{@code compute} 原子计数不丢、
+     * 满 {@code CODE_FAIL_LOCK_THRESHOLD} 即上锁、上锁同时计数归零（出锁重新给满 5 次）。
+     * 密码路径没有「当前码」可作废，但上锁同时清 {@code codeStore}——与验证码锁语义对称
+     * （锁的是手机号登录，验证码通道一并歇了），封死「锁密码、验证码照进」的旁路。
+     */
+    private void recordPasswordFail(String phone, long now) {
+        CodeFail after = codeFails.compute(phone, (k, cur) -> {
+            int count = (cur == null ? 0 : cur.count()) + 1;
+            return count >= CODE_FAIL_LOCK_THRESHOLD
+                    ? new CodeFail(0, now + CODE_FAIL_LOCK_TTL_MILLIS)
+                    : new CodeFail(count, 0L);
+        });
+        if (after.lockUntil() > 0L) {
+            codeStore.remove(phone);
+            log.warn("密码连续答错 {} 次：锁定该手机号登录与发码 {} 分钟: phone={}",
+                    CODE_FAIL_LOCK_THRESHOLD, CODE_FAIL_LOCK_TTL_MILLIS / 60000, mask(phone));
+        }
     }
 }

@@ -23,8 +23,10 @@ public interface FreeService {
     /**
      * 0 元领取（需登录，M8 起从候选池自选商品）：单事务内完成 候选池/门槛校验 → 原子限量计数 →
      * 写领取记录 → 扣库存建单 → 自动支付。返回已支付（pay_status=1）的 0 元订单；
-     * 满额门槛按 items（用户当前购物车内容）以 dish 表价格服务端重算合计判定（绝不信任前端金额），
-     * 未满 threshold 抛差额文案；候选池外（无效的免费商品）/门槛不足/资格/限量/库存任一不满足抛 BizException 并整体回滚。
+     * 满额门槛按「当日实付」判定（S1/轮19 回归 init.sql threshold 列注释的原始口径：
+     * {@code OrderMapper#sumTodayPaid}，与展示侧 remainingToThreshold 单源；items 仅保留接收作凑单
+     * 引导展示上报，不参与门槛判定，quantity 上界 @Max(8)），未满 threshold 抛差额文案；
+     * 候选池外（无效的免费商品）/门槛不足/资格/限量/库存任一不满足抛 BizException 并整体回滚。
      */
     Order claim(Long userId, Long dishId, List<FreeClaimDTO.ClaimItemDTO> items);
 

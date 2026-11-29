@@ -151,14 +151,6 @@ class F126FreeAuditTest {
         return m;
     }
 
-    /** 购物车商品行：只进门槛重算（recalcCartTotal），价格与库存独立于免费件构造 */
-    private static Dish cartDish(String price) {
-        Dish d = dish(CART_DISH_ID, "购物车商品", Dish.AUDIT_OK);
-        d.setPrice(new BigDecimal(price));
-        d.setStock(99);
-        return d;
-    }
-
     private static FreeGoodsPool poolRow(long id, long activityId, long dishId) {
         FreeGoodsPool p = new FreeGoodsPool();
         p.setId(id);
@@ -238,8 +230,10 @@ class F126FreeAuditTest {
 
         assertEquals(400, ex.getCode());
         assertEquals("活动商品已下架，明天再来", ex.getMessage(), "驳回语义只落商家端，C 端复用本链路既有下架句");
-        // 拦截前置于一切写操作与门槛重算：连购物车合计的批量查都不发生，更不许建单/扣库存/结算
+        // 拦截前置一切写操作与门槛判定（S1 起门槛 = sumTodayPaid 实付口径）：连门槛的实付查询都不发生，
+        // 更不许建单/扣库存/结算（poolDishes 的商品批量查不在本用例驱动路径上，selectBatchIds 恒零调）
         verify(dishMapper, never()).selectBatchIds(anyCollection());
+        verify(orderMapper, never()).sumTodayPaid(any(), any());
         verify(orderMapper, never()).insert(any(Order.class));
         verify(dishMapper, never()).decreaseStock(eq(REJECTED_DISH_ID), eq(1));
         verify(settlement, never()).settle(any(Order.class), any(LocalDateTime.class));
@@ -256,8 +250,8 @@ class F126FreeAuditTest {
         when(freeClaimMapper.selectCount(any())).thenReturn(0L);          // 今日未领
         when(dishMapper.selectById(OK_DISH_ID)).thenReturn(dish(OK_DISH_ID, "正常免费件", Dish.AUDIT_OK));
         when(merchantMapper.selectById(1L)).thenReturn(activeMerchant());   // F-127 商家维度通过态桩
-        when(dishMapper.selectBatchIds(anyCollection()))
-                .thenReturn(List.of(cartDish("25.00")));
+        // S1 门槛实付口径：sumTodayPaid 桩即当日实付（items 参数保留接收，不再参与判定）
+        when(orderMapper.sumTodayPaid(eq(USER_ID), any(LocalDate.class))).thenReturn(new BigDecimal("50.00"));
         when(dishMapper.decreaseStock(eq(OK_DISH_ID), eq(1))).thenReturn(1);
         User user = new User();
         user.setId(USER_ID);
@@ -269,7 +263,7 @@ class F126FreeAuditTest {
         when(orderMapper.selectById(any())).thenAnswer(inv -> dbRowOf(inv.getArgument(0)));
         when(settlement.settle(any(Order.class), any(LocalDateTime.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Order result = freeService.claim(USER_ID, OK_DISH_ID, List.of(cartItem(CART_DISH_ID, 2))); // 25.00×2=50.00 达标
+        Order result = freeService.claim(USER_ID, OK_DISH_ID, List.of(cartItem(CART_DISH_ID, 2))); // 实付 50.00 达标放行
 
         ArgumentCaptor<Order> inserted = ArgumentCaptor.forClass(Order.class);
         verify(orderMapper).insert(inserted.capture());

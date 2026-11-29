@@ -45,7 +45,9 @@ import java.util.stream.Collectors;
 
 /**
  * 免费领商品服务实现（M7 方案 A：每日 0 元限量领，复用订单链路生成 0 元单并自动支付；
- * M8 满额赠：候选池自选商品；M9 起满额门槛按 items=当前购物车内容以 dish 表价格重算合计判定）。
+ * M8 满额赠：候选池自选商品；M9 满额门槛按「当日实付」判定（S1/轮19 回归 init.sql threshold 列
+ * 注释的原始口径「当日实付满此金额可领」），与展示侧 remainingToThreshold 单源同用
+ * {@code OrderMapper#sumTodayPaid}；客户端 items 仅作凑单引导展示上报，不参与门槛判定）。
  * 新链路对存量下单零侵入：不走 createOrder 计价分支（免费商品按 dish.price 会计出原价），
  * 自建精简建单，仅复用 Mapper 原语（decreaseStock 原子扣减/条件更新）与 {@link PaymentSettlement#settle} 结算接缝。
  * 结算接缝直调（F-21.5 Step 2a）：0 元单没有「支付渠道」概念，故本类不依赖 {@code PayService}——
@@ -176,13 +178,22 @@ public class FreeServiceImpl implements FreeService {
         if (merchant == null || !"active".equals(merchant.getStatus())) {
             throw new BizException("「" + dish.getName() + "」所属商家暂停营业，请重新选择");
         }
-        // M9 满额门槛：按 items（用户当前购物车内容）以 dish 表价格重算合计判定（绝不信任前端金额），
-        // 未满 threshold 拒绝，差额保留两位小数引导凑单；免费单走独立 0 元链路不进购物车，
-        // 0 元单（totalPrice=0）天然不推高合计，"0元单凑门槛"刷单面与旧 sumTodayPaid 口径等价封死
+        // M9/S1 满额门槛：回归「当日实付」原始口径——init.sql free_activity.threshold 列注释原始口径
+        // =「当日实付满此金额可领」，items 口径是实施漂移（可被 {dishId,quantity:99999} 伪造购物车
+        // 零消费过门槛领品），且与展示侧分裂（putPersonal 的 remainingToThreshold 一直用实付口径）。
+        // 判定与展示单源同用 orderMapper.sumTodayPaid（SQL 已 IFNULL 兜 0；已支付非免费单合计，
+        // 免费 0 元单 NOT LIKE 'free-%' 天然不计入，"0元单凑门槛"刷单面照旧封死）。
+        // 客户端 items 仅保留接收（前端凑单引导展示上报，quantity 已加 @Max(8) 上界），不再作为门槛
+        // 依据——门槛服务端说了算。未满 threshold 拒绝，差额文案与展示侧同源换算
+        // （threshold - todayPaid，保留两位小数引导凑单）。
+        // 拦截顺序零变化：F-126 驳回 → F-127 封禁 → 门槛 → 库存（门槛判定前置于一切写操作不变）。
         BigDecimal threshold = activity.getThreshold() == null ? BigDecimal.ZERO : activity.getThreshold();
-        BigDecimal cartTotal = recalcCartTotal(items);
-        if (cartTotal.compareTo(threshold) < 0) {
-            throw new BizException("再挑选" + threshold.subtract(cartTotal)
+        BigDecimal todayPaid = orderMapper.sumTodayPaid(userId, today);
+        if (todayPaid == null) {
+            todayPaid = BigDecimal.ZERO; // mapper 聚合已 IFNULL 兜 0，此处对非 SQL 驱动兜底
+        }
+        if (todayPaid.compareTo(threshold) < 0) {
+            throw new BizException("再挑选" + threshold.subtract(todayPaid)
                     .setScale(2, RoundingMode.HALF_UP).toPlainString() + "元，今天带走免费商品");
         }
         if (dish.getStock() == null || dish.getStock() <= 0) {
@@ -370,37 +381,6 @@ public class FreeServiceImpl implements FreeService {
         row.put("emoji", dish.getEmoji());
         row.put("bgColor", dish.getBgColor());
         return row;
-    }
-
-    /**
-     * 满额门槛重算合计（M9）：按 dish 表现价 Σ price×quantity，绝不信任前端任何金额字段；
-     * 批量 IN 查 dish（消 N+1，同 poolDishes 口径），购物车中已删/脏条目按 0 计——
-     * 合计只少不多（不会因脏条目误放行），也不因购物车脏数据阻断领取
-     */
-    private BigDecimal recalcCartTotal(List<FreeClaimDTO.ClaimItemDTO> items) {
-        if (items == null || items.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
-        List<Long> dishIds = items.stream()
-                .map(FreeClaimDTO.ClaimItemDTO::getDishId)
-                .filter(id -> id != null)
-                .distinct()
-                .collect(Collectors.toList());
-        if (dishIds.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
-        Map<Long, Dish> dishes = dishMapper.selectBatchIds(dishIds).stream()
-                .collect(Collectors.toMap(Dish::getId, Function.identity()));
-        BigDecimal total = BigDecimal.ZERO;
-        for (FreeClaimDTO.ClaimItemDTO item : items) {
-            Dish dish = item.getDishId() == null ? null : dishes.get(item.getDishId());
-            int quantity = item.getQuantity() == null ? 0 : item.getQuantity(); // @Min(1) 已挡，防御性兜 0
-            if (dish == null || dish.getPrice() == null || quantity <= 0) {
-                continue; // 已删/价格脏/数量脏条目按 0 计：合计只少不多，安全方向
-            }
-            total = total.add(dish.getPrice().multiply(BigDecimal.valueOf(quantity)));
-        }
-        return total;
     }
 
     /**

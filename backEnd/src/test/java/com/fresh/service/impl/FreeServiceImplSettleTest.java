@@ -38,7 +38,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -59,7 +58,8 @@ import static org.mockito.Mockito.when;
  *    经接口注入会拿到 WxPayService → 无条件抛「微信支付未配置，请联系管理员」→ 0 元领取全挂）。
  *    本类的 @Autowired 字段集合里只剩 PaymentSettlement，渠道开关从此打不到免费领；
  * ③ 判定顺序不动：门槛未满足时在进接缝之前就拒（文案逐字「再挑选40.10元，今天带走免费商品」，
- *    与上线任务文档 F-21.4 G-F 行的实测读数同值），结算接缝零交互、连回读都不发生。
+ *    与上线任务文档 F-21.4 G-F 行的实测读数同值；S1/轮19 起门槛按「当日实付」判定
+ *    ——sumTodayPaid 桩即实付额，差额=threshold-实付，同值同文案），结算接缝零交互、连回读都不发生。
  * ④ F-80/S2 建单必须有店：服务端自选选空（全店停业）即抛 BizException，主单连 INSERT 都不发——
  *    收口前这条支路会静默落 store_id=NULL，那种单核销侧永远查不到。
  *
@@ -105,10 +105,12 @@ class FreeServiceImplSettleTest {
 
     /**
      * 铺到「建单 + 扣库存完成、即将结算」：资格/门槛/限量/白名单各按通过态桩好。
+     * S1/轮19 起门槛按「当日实付」判定：{@code orderMapper.sumTodayPaid} 桩即实付额
+     * （items 参数保留接收但不参与判定，故不再需要购物车商品行桩）。
      *
-     * @param cartDishPrice 购物车里那件商品的现价（门槛合计 = price × quantity 由服务端重算）
+     * @param todayPaid 当日实付累计（门槛合计的真值来源，服务端单源 sumTodayPaid）
      */
-    private void stubPathUpToSettlement(String cartDishPrice) {
+    private void stubPathUpToSettlement(String todayPaid) {
         FreeActivity activity = new FreeActivity();
         activity.setId(1L);
         activity.setStatus(FreeActivity.STATUS_ONLINE);
@@ -120,8 +122,8 @@ class FreeServiceImplSettleTest {
         when(freeClaimMapper.selectCount(any())).thenReturn(0L);          // 今日未领（uk_user_date 未占）
         when(dishMapper.selectById(FREE_DISH_ID)).thenReturn(dish(FREE_DISH_ID, "9.90", 5));
         when(merchantMapper.selectById(1L)).thenReturn(activeMerchant());   // F-127 免费领封禁商家拦截的通过态桩（dish fixture 挂 merchant 1）
-        when(dishMapper.selectBatchIds(anyCollection()))
-                .thenReturn(List.of(dish(CART_DISH_ID, cartDishPrice, 99)));
+        when(orderMapper.sumTodayPaid(eq(USER_ID), any(LocalDate.class)))
+                .thenReturn(new BigDecimal(todayPaid));                    // S1 门槛实付口径（SQL 已 IFNULL 兜 0，桩按用例给值）
         when(dishMapper.decreaseStock(eq(FREE_DISH_ID), eq(1))).thenReturn(1);
         User user = new User();
         user.setId(USER_ID);
@@ -191,7 +193,7 @@ class FreeServiceImplSettleTest {
 
     @Test
     void claimSettlesTheZeroYuanOrderThroughPaymentSettlement() {
-        stubPathUpToSettlement("25.00"); // 25.00 × 2 = 50.00 ≥ threshold 50.00（门槛按 dish 现价重算）
+        stubPathUpToSettlement("50.00"); // 当日实付 50.00 ≥ threshold 50.00（S1 实付口径，恰达标放行）
 
         Order result = freeService.claim(USER_ID, FREE_DISH_ID, List.of(cartItem(CART_DISH_ID, 2)));
 
@@ -240,22 +242,41 @@ class FreeServiceImplSettleTest {
 
     @Test
     void thresholdNotMetIsRejectedBeforeAnySettlement() {
-        stubPathUpToSettlement("9.90"); // 9.90 × 1 < 50.00 → 差额 40.10
+        stubPathUpToSettlement("9.90"); // 当日实付 9.90 < 50.00 → 差额 40.10（与 items 口径时代同值，文案逐字不变）
 
         BizException ex = assertThrows(BizException.class,
                 () -> freeService.claim(USER_ID, FREE_DISH_ID, List.of(cartItem(CART_DISH_ID, 1))));
 
-        assertEquals("再挑选40.10元，今天带走免费商品", ex.getMessage(), "凑单引导文案逐字不动（M9）");
+        assertEquals("再挑选40.10元，今天带走免费商品", ex.getMessage(), "凑单引导文案逐字不动（M9→S1 同源换算）");
         verify(settlement, never()).settle(any(Order.class), any(LocalDateTime.class));
         verify(orderMapper, never()).selectById(any());
         verify(orderMapper, never()).insert(any(Order.class));
+    }
+
+    // —— ③b S1 伪造面回归：quantity 大但当日实付 0 → 400（门槛服务端实付说了算，items 不再参与判定） ——
+
+    @Test
+    void 伪造大quantity购物车实付为零仍拒领() {
+        stubPathUpToSettlement("0.00"); // 当日实付 0。items 报 8×9.90=79.20（@Max(8) 合法上界内），
+        // 旧 items 口径下这一单会过门槛放行；旧实现 quantity 更无上界（@Min(1)）——{dishId, quantity:99999}
+        // 零消费伪造过门槛。本用例钉死新口径：判定看实付，items 报得再大也拦在门槛
+        BizException ex = assertThrows(BizException.class,
+                () -> freeService.claim(USER_ID, FREE_DISH_ID, List.of(cartItem(CART_DISH_ID, 8))));
+
+        assertEquals(400, ex.getCode());
+        assertEquals("再挑选50.00元，今天带走免费商品", ex.getMessage(),
+                "实付 0 → 差额 = threshold 50.00（与展示侧 remainingToThreshold 同源同值）");
+        // 门槛拒在一切写之前：建单/结算/限量计数零发生
+        verify(settlement, never()).settle(any(Order.class), any(LocalDateTime.class));
+        verify(orderMapper, never()).insert(any(Order.class));
+        verify(freeActivityMapper, never()).tryClaimQuota(any(), any());
     }
 
     // —— ④ F-80/S2：一家营业中门店都选不出来时显式失败，不再静默插 store_id=NULL ——
     // 与 fixture ①（有店→走到结算）配成双向：只验一边等于没验。
     @Test
     void claimFailsLoudlyWhenNoOpenStoreIsSelectable() {
-        stubPathUpToSettlement("25.00");                        // 门槛/限量/白名单全通过，唯独没有营业门店
+        stubPathUpToSettlement("50.00");                        // 门槛/限量/白名单全通过，唯独没有营业门店
         when(storeMapper.selectOne(any())).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class,

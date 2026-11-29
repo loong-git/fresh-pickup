@@ -159,14 +159,6 @@ class F127FreeMerchantBanTest {
         return m;
     }
 
-    /** 购物车商品行：只进门槛重算（recalcCartTotal，只看价格），与免费件的商家状态解耦 */
-    private static Dish cartDish(String price) {
-        Dish d = dish(CART_DISH_ID, "购物车商品", ACTIVE_MERCHANT_ID);
-        d.setPrice(new BigDecimal(price));
-        d.setStock(99);
-        return d;
-    }
-
     private static FreeGoodsPool poolRow(long id, long activityId, long dishId) {
         FreeGoodsPool p = new FreeGoodsPool();
         p.setId(id);
@@ -251,8 +243,10 @@ class F127FreeMerchantBanTest {
         assertEquals(400, ex.getCode());
         assertEquals("「停业商家免费件」所属商家暂停营业，请重新选择", ex.getMessage(),
                 "与 OrderServiceImpl#createOrder 的 F-122 拦截同句逐字，不新造文案");
-        // 拦截前置于门槛重算与一切写操作：连购物车合计的批量查都不发生，更不许建单/扣库存/结算
+        // 拦截前置门槛判定（S1 起门槛 = sumTodayPaid 实付口径）与一切写操作：连门槛的实付查询都不发生，
+        // 更不许建单/扣库存/结算（selectBatchIds 恒零调：本用例路径上只有门槛曾用它，改口径后无任何调用方）
         verify(dishMapper, never()).selectBatchIds(anyCollection());
+        verify(orderMapper, never()).sumTodayPaid(any(), any());
         verify(orderMapper, never()).insert(any(Order.class));
         verify(dishMapper, never()).decreaseStock(eq(SUSPENDED_DISH_ID), eq(1));
         verify(settlement, never()).settle(any(Order.class), any(LocalDateTime.class));
@@ -275,8 +269,9 @@ class F127FreeMerchantBanTest {
         assertEquals(400, ex.getCode());
         assertEquals("「悬空商家免费件」所属商家暂停营业，请重新选择", ex.getMessage(),
                 "商家行缺失与封禁同支同句（宁缺勿错，同下单「缺失/null 一律拒」口径）");
-        // 行缺失同样必须前置于一切写操作
+        // 行缺失同样必须前置门槛判定（S1 实付口径）与一切写操作
         verify(dishMapper, never()).selectBatchIds(anyCollection());
+        verify(orderMapper, never()).sumTodayPaid(any(), any());
         verify(orderMapper, never()).insert(any(Order.class));
         verify(dishMapper, never()).decreaseStock(eq(MISSING_MERCHANT_DISH_ID), eq(1));
         verify(settlement, never()).settle(any(Order.class), any(LocalDateTime.class));
@@ -293,8 +288,8 @@ class F127FreeMerchantBanTest {
         when(freeClaimMapper.selectCount(any())).thenReturn(0L);          // 今日未领
         when(dishMapper.selectById(ACTIVE_DISH_ID)).thenReturn(dish(ACTIVE_DISH_ID, "营业商家免费件", ACTIVE_MERCHANT_ID));
         when(merchantMapper.selectById(ACTIVE_MERCHANT_ID)).thenReturn(merchant(ACTIVE_MERCHANT_ID, "active"));
-        when(dishMapper.selectBatchIds(anyCollection()))
-                .thenReturn(List.of(cartDish("25.00")));
+        // S1 门槛实付口径：sumTodayPaid 桩即当日实付（items 参数保留接收，不再参与判定）
+        when(orderMapper.sumTodayPaid(eq(USER_ID), any(LocalDate.class))).thenReturn(new BigDecimal("50.00"));
         when(dishMapper.decreaseStock(eq(ACTIVE_DISH_ID), eq(1))).thenReturn(1);
         User user = new User();
         user.setId(USER_ID);
@@ -306,7 +301,7 @@ class F127FreeMerchantBanTest {
         when(orderMapper.selectById(any())).thenAnswer(inv -> dbRowOf(inv.getArgument(0)));
         when(settlement.settle(any(Order.class), any(LocalDateTime.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Order result = freeService.claim(USER_ID, ACTIVE_DISH_ID, List.of(cartItem(CART_DISH_ID, 2))); // 25.00×2=50.00 达标
+        Order result = freeService.claim(USER_ID, ACTIVE_DISH_ID, List.of(cartItem(CART_DISH_ID, 2))); // 实付 50.00 达标放行
 
         ArgumentCaptor<Order> inserted = ArgumentCaptor.forClass(Order.class);
         verify(merchantMapper).selectById(ACTIVE_MERCHANT_ID);   // 对照支确实穿过 merchant 校验支
