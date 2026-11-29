@@ -296,7 +296,7 @@ export default {
 .coupon-amount { font-size: 44rpx; font-weight: 700; line-height: 1; }
 .coupon-threshold { font-size: 20rpx; color: var(--c-warn); }
 .coupon-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
-.coupon-main { font-size: 28rpx; font-weight: 700; color: var(--c-text); }
+.coupon-main { font-size: 28rpx; font-weight: 700; color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .coupon-expire { font-size: 22rpx; color: var(--c-text-3); }
 .coupon-flag {
   flex-shrink: 0;
