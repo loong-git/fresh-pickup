@@ -28,8 +28,11 @@ public class OrderTimeoutTask {
     @Scheduled(fixedDelay = SCAN_INTERVAL_MS, initialDelay = SCAN_INTERVAL_MS)
     public void closeTimeoutOrders() {
         int closed = orderService.closeTimeoutOrders();
-        if (closed > 0) {
-            log.info("超时关单扫描完成: closed={}", closed);
-        }
+        // P11-36 方案 A（轮41 量化后采用）：**每轮恒定打一行**，不再只在 closed>0 时打——
+        // 原写法在无超时单时完全静默（实测启动后 3 分钟零日志，无法从日志判断任务是否在跑），
+        // 而调度器静默楔死是真实发生过的失效模式（同机另一项目实测 order-scheduler 71 分钟零执行）。
+        // 恒定输出让日志有心跳节奏，运维可 grep 判断任务活性；60s 一行（约 1440 行/天）成本可接受。
+        // 若后续采用 P11-36 方案 B（内存 lastRunAt + /api/admin/task-health 端点），此行可降回 debug 级。
+        log.info("超时关单扫描: closed={}", closed);
     }
 }
