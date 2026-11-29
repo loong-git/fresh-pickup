@@ -580,7 +580,8 @@ say "=== 13) 主题静态断言：双组完整性 + style 段 hex 残留 + front
 # --c-ok 定义行/注释行；三端不扫——七期绿是商家/主理人现役品牌），命中并入退出码；§13 摘要 say 行
 # 吃首行（head -1）自动带上「过时禁值命中 N 行」新段，无需单独读数。
 # **C 端 front/ 的旧红在 P10-4 §C7（237 处旧红→七期 tokens）收口之前是预期红**——那之前本节会持续
-# FAIL，读数看「非 front/ 命中数」（应为 0）而不是总数；C7 收口后本节转绿。
+# FAIL。C7 收口后（P11-17 起）front/ 命中按 kind 分流：STALE_HEX_HIT=真违规（退出码并入），
+# HEX_RESIDUE 的 front/ 行属 C7 待治理历史语义（§13 逐条出处只滤该形态，STALE_HEX_HIT 行不滤——轮13 审计 #2）。
 if [ -n "${SKIP_THEME:-}" ]; then
   say "  SKIP 本次显式跳过 theme-audit（例如与 C 端配色改造并行时：C7 未收口前 hex 残留判据恒红，读数无增量）"
   SKIPPED="$SKIPPED §13(theme-audit)"
@@ -589,8 +590,8 @@ node tools/gate/theme-audit.cjs > logs/out/p10_theme_audit.txt 2>&1; TH_EXIT=$?
 say "  $(head -1 logs/out/p10_theme_audit.txt || true)"
 chk "theme-audit 退出码（0=双组齐且无白名单外 hex、无过时禁值命中）" "$TH_EXIT" "0"
 if [ "$TH_EXIT" != "0" ]; then
-  say "  逐条出处（kind  file:line  值；非 front/ 命中才是本批缺陷，front/ 属 C7 待治理项）："
-  grep -E '^  [A-Z][A-Z_]+  ' logs/out/p10_theme_audit.txt | grep -v '^  [A-Z][A-Z_]*  front/' | head -30 | sed 's/^/    /'
+  say "  逐条出处（kind  file:line  值；STALE_HEX_HIT 的 front/ 命中=真违规（P11-17 起），HEX_RESIDUE 的 front/ 历史语义见 C7，非 front/ 命中才是本批缺陷）："
+  grep -E '^  [A-Z][A-Z_]+  ' logs/out/p10_theme_audit.txt | grep -v '^  HEX_RESIDUE  front/' | head -30 | sed 's/^/    /'
   say "  …（完整清单见 logs/out/p10_theme_audit.txt）"
 fi
 fi

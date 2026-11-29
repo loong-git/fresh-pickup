@@ -552,6 +552,9 @@ export default {
           const hit429 = failed.find((p) => p.err && p.err.code === 429)
           if (hit429) {
             this.startRetryLock(hit429.err)
+            // P11-26（D5）：429 与 generic 失败支同落 copyHint 常驻行（toast 2s 即逝，冷却文案常驻可见）
+            this.copyHint = coolingFullText('合并导出', this.retryLock)
+            this.copyOk = false
             uni.showToast({ title: coolingFullText('合并导出', this.retryLock), icon: 'none', duration: 2000 })
             return
           }

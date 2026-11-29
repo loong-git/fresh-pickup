@@ -622,12 +622,13 @@ export default {
     // P11-14-3（D1/D2）浏览足迹记录：loadDetail 成功路径调用；storage 键 browse_history，按 id 去重
     // （旧条目移除、新条目 unshift 队首）、上限 20 条滚动淘汰；条目只存轻卡渲染最小字段集（纯导航，
     // 不存价格——快照价随时间漂移，价格/加购一律以详情页实时为准，契约 D3）。读写全 try-catch，失败静默不伤详情主流程
+    // P11-26（D1）：filter 追加 it.id != null——id 也缺的脏条目一并滤，与 index.vue 读取端/browse-history.vue 三处同款
     recordBrowseHistory(dish) {
       try {
         if (!dish || dish.id == null) return
         const list = uni.getStorageSync('browse_history')
         const old = Array.isArray(list) ? list : []
-        const rest = old.filter(it => it && String(it.id) !== String(dish.id))
+        const rest = old.filter(it => it && it.id != null && String(it.id) !== String(dish.id))
         const entry = { id: dish.id, name: dish.name, emoji: dish.emoji, image: dish.image, bgColor: dish.bgColor, ts: Date.now() }
         uni.setStorageSync('browse_history', [entry].concat(rest).slice(0, 20))
       } catch (e) { /* storage 不可用静默：足迹是增强功能，失败不伤主流程 */ }

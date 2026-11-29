@@ -47,7 +47,14 @@ const STALE_HEX = [
 ];
 // 整 token 大小写不敏感：hex 串后接 \b 词边界断言——#E020201 这类 8 位 hex 的前缀形态不误命中
 //（末位 0 与后续数字 1 同为词字符、无边界），后跟 ;/}/空白/引号/行尾才成立。
-const STALE_RES = STALE_HEX.map((x) => ({ hex: x.hex, why: x.why, re: new RegExp(x.hex + "\\b", "i") }));
+// P11-26（D2）：每值两正则补 8 位带 alpha 变体——#E02020FF/#FF6600AA 是完全合法 CSS（6 位禁值+2 位 alpha），
+// 旧 \b 正则对其静默漏报（审计轮13 #1 探针实测 script 段 #E02020FF 零防线）；第二正则 [0-9a-fA-F]{2}\b
+// 恰好吃掉 2 位 alpha 后断词，7 位前缀（#E020200）与 3 位缩写仍不命中
+const STALE_RES = STALE_HEX.map((x) => ({
+  hex: x.hex,
+  why: x.why,
+  res: [new RegExp(x.hex + "\\b", "i"), new RegExp(x.hex + "[0-9a-fA-F]{2}\\b", "i")],
+}));
 
 // 双组完整性对比对象（浅组选择器 → 深组选择器）。C 端 front/App.vue 单主题，契约登记豁免。
 const PAIRS = [
@@ -271,7 +278,7 @@ for (const f of staleFiles) {
       }
       if (/\.seal-[^{]*\{/.test(code)) { inSealBlock = true; sealDepth = 1; return; }
     }
-    const hits = STALE_RES.filter((s) => s.re.test(code));
+    const hits = STALE_RES.filter((s) => s.res.some((re) => re.test(code)));
     if (!hits.length) return;
     staleLines++; // 摘要读数按「行」计（D4「命中 N 行」）；一行多枚过时值时逐枚出条便于定位
     for (const h of hits) {

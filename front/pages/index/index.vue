@@ -802,9 +802,10 @@ export default {
     // P4-8 C12：登录态券卡改源领券中心（前 3 张 + 更多入口）；游客不发请求，保留字典券展示
     if (this.user.token) this.loadCouponCards()
     // P11-14-3（D5）：从详情返回（navigateBack）onShow 必触发——刷新浏览足迹（storage 失败回退空数组）
+    // P11-26（D1）：filter 与 browse-history 独立页统一最严形状（脏 null 条目会让 :key 抛 TypeError 整页崩——轮13 审计 #7）
     try {
       const h = uni.getStorageSync('browse_history')
-      this.browseHistory = Array.isArray(h) ? h : []
+      this.browseHistory = Array.isArray(h) ? h.filter(it => it && it.id != null) : []
     } catch (e) { this.browseHistory = [] }
     // P11-16 批A（A-D3）：活动简报 onShow 刷新（对齐 free 页同族形状）
     this.loadFreeBrief()
