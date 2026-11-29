@@ -3,7 +3,6 @@ package com.fresh.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -24,8 +23,7 @@ public class FreeClaimDTO {
     @NotNull(message = "请选择要领取的免费商品")
     private Long dishId;
 
-    /** 用户当前购物车内容（M9，S1 起仅作凑单引导展示上报）：须非空且每项数量 1~8 */
-    @NotEmpty(message = "请先挑选商品再领取")
+    /** 凑单引导展示上报，可为空（实付达标直领，P11-28 S1 起 items 不参与门槛判定）；每项数量 1~8 */
     @Valid
     private List<ClaimItemDTO> items;
 

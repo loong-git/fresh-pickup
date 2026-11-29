@@ -3,6 +3,7 @@ package com.fresh.service.impl;
 import com.fresh.dto.FreeClaimDTO;
 import com.fresh.entity.Dish;
 import com.fresh.entity.FreeActivity;
+import com.fresh.entity.FreeClaim;
 import com.fresh.entity.Merchant;
 import com.fresh.entity.Order;
 import com.fresh.entity.Store;
@@ -285,5 +286,37 @@ class FreeServiceImplSettleTest {
         assertEquals("自提点不存在，请重新选择", ex.getMessage(), "复用下单主链路既有串，本片零新增文案");
         verify(orderMapper, never()).insert(any(Order.class));   // NULL 单连插都不许插
         verify(settlement, never()).settle(any(Order.class), any(LocalDateTime.class));
+    }
+
+    // —— ⑤ P11-32 S1：items @NotEmpty 放开——实付达标 + 空 items（[]）照常放行（实付口径直领，
+    //    按钮态「已满50元，点击免费领取」与拒绝文案不再互相矛盾；per-item @Valid 链与 quantity
+    //    @Min/@Max 防线不变，脏 items 仍由 Bean Validation 拦在 400） ——
+    @Test
+    void emptyItemsClaimPassesWhenTodayPaidMeetsThreshold() {
+        stubPathUpToSettlement("50.00"); // 当日实付 50.00 ≥ threshold 50.00（P11-28 S1 实付口径达标直领）
+
+        // P11-32 S1 前该形状被 @NotEmpty 400「请先挑选商品再领取」拦下（实付达标+空购物车场景：
+        // 支付成功按件扣空车→claim items=[]→400，功能性可用性缺口）；放开后走完整建单链
+        Order result = freeService.claim(USER_ID, FREE_DISH_ID, List.of());
+
+        // 放行=完整链一个不少：限量计数、领取记录、建单、结算接缝
+        verify(freeActivityMapper, times(1)).tryClaimQuota(eq(1L), any(LocalDate.class));
+        verify(freeClaimMapper, times(1)).insert(any(FreeClaim.class));
+        ArgumentCaptor<Order> inserted = ArgumentCaptor.forClass(Order.class);
+        verify(orderMapper, times(1)).insert(inserted.capture());
+        assertEquals(USER_ID, inserted.getValue().getUserId());
+
+        ArgumentCaptor<Order> settled = ArgumentCaptor.forClass(Order.class);
+        verify(settlement, times(1)).settle(settled.capture(), any(LocalDateTime.class));
+        assertEquals(inserted.getValue().getId(), settled.getValue().getId(),
+                "空 items 达标直领进接缝的同样是刚 INSERT 的那一单");
+        assertSame(settled.getValue(), result);
+
+        // 0 元明细与 items 无关：来自免费商品行（dish 快照），空 items 不影响响应形状
+        assertEquals(1, result.getItems().size());
+        assertEquals(FREE_DISH_ID, result.getItems().get(0).getDishId());
+        assertEquals(0, result.getItems().get(0).getPrice().compareTo(BigDecimal.ZERO),
+                "0 元单明细的成交单价快照仍为 0");
+        assertEquals(Integer.valueOf(1), result.getItems().get(0).getQuantity());
     }
 }

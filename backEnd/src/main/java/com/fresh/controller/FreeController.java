@@ -21,7 +21,8 @@ import java.util.Map;
 /**
  * 免费领商品接口（M7，方案 A：每日 0 元限量领，复用订单链路生成 0 元单并自动支付；
  * M8 满额赠：请求体 { dishId } 从候选池自选商品；M9 起请求体增 items=用户当前购物车内容
- * （dishId+quantity），满额门槛按服务端以 dish 表价格重算的合计判定，不信任前端任何金额字段）。
+ * （dishId+quantity，凑单引导展示上报、可为空），满额门槛按当日实付（OrderMapper#sumTodayPaid）
+ * 判定（P11-28 S1 实付口径），不信任前端任何金额字段）。
  * - GET /api/free/current 匿名可读（AuthInterceptor 匿名路径自动注入 userId，登录后返回个人数据）；
  * - POST /api/free/claim、GET /api/free/my-claims 需登录（AuthInterceptor 白名单），
  *   userId 一律服务端从 token 解析（@RequestAttribute），接口不收任何 phone/address/金额入参。
@@ -42,8 +43,9 @@ public class FreeController {
         return R.ok(freeService.current(userId));
     }
 
-    /** 0 元领取（需登录）：请求体 { dishId, items }，items=用户当前购物车内容（dishId+quantity），
-     *  门槛按服务端以 dish 表价格重算的合计判定（不信任前端金额）；单事务限量计数→领取记录→建单→自动支付；
+    /** 0 元领取（需登录）：请求体 { dishId, items }，items=用户当前购物车内容（dishId+quantity，
+     *  凑单引导展示上报、可为空——实付达标直领，P11-28 S1 起 items 不参与门槛判定），
+     *  门槛按当日实付（OrderMapper#sumTodayPaid）判定（不信任前端金额）；单事务限量计数→领取记录→建单→自动支付；
      *  限流与下单同级 3 次/分钟/用户，userId 一律服务端从 token 解析 */
     @RateLimit(limit = 3, windowSeconds = 60)
     @PostMapping("/claim")

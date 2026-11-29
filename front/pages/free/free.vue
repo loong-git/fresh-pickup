@@ -1227,7 +1227,7 @@ export default {
       })
     },
     // 领取（POST /api/free/claim body { dishId, items }）：选中商品由服务端校验候选池归属，items=当前购物车
-    // 由服务端按 dish 表价格重算合计做门槛校验（绝不信任前端金额）；成功 toast 固定文案 +
+    // 由服务端按当日实付（sumTodayPaid）做门槛校验（绝不信任前端金额，P11-28 S1）；成功 toast 固定文案 +
     // 记 localStorage 'freeClaimDate'（当日不再重复领取，按钮置灰）+ current/记录区刷新；
     // 门槛不足等失败透出后端 message（形如「今日实付还差30.01元，今天带走免费商品」，后端按当日实付重算）
     async doClaim() {

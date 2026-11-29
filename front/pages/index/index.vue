@@ -671,9 +671,10 @@ export default {
       // P11-14-3 浏览足迹，onShow 从 storage 刷新
       browseHistory: [],
       // P11-14-4 引入、P11-16 批A 扩充，P11-31 D1/D2 补实付口径差额：免费领活动简报（onShow 刷新，见
-      // loadFreeBrief）——online 活动在线态 / threshold 门槛 / freeDishId 当前免费商品 id（null=未知不排除）/
+      // loadFreeBrief）——online 活动在线态 / threshold 门槛 /
       // remainingToThreshold 距门槛差额（当日实付口径，凑单条与引导弹窗统一数据源）
-      freeBrief: { online: false, threshold: 0, freeDishId: null, remainingToThreshold: 0 }
+      // （P11-32 S4：freeDishId 死字段已删——唯一消费方旧 freeRemaining 排除判据随 P11-31 D2 删除，全 grep 零残余读取）
+      freeBrief: { online: false, threshold: 0, remainingToThreshold: 0 }
     }
   },
   computed: {
@@ -1173,13 +1174,10 @@ export default {
           const paid = Number(data.todayPaid)
           rem = effThreshold - (Number.isFinite(paid) ? paid : 0)
         }
-        // P11-16 批A（A-D2）：免费件 id（dish 单商品优先，回退候选池首位——与 showHomeGuide 弹窗商品同款兜底）
-        const briefDish = (data.dish && typeof data.dish === 'object' && data.dish.id != null) ? data.dish
-          : ((Array.isArray(data.pool) && data.pool[0] && data.pool[0].id != null) ? data.pool[0] : null)
+        // P11-32 S4：briefDish→freeDishId 赋值链已删（freeDishId 死字段清理，briefDish 局部变量仅服务该赋值）
         this.freeBrief = {
           online: status === 'online',
           threshold: effThreshold,
-          freeDishId: briefDish ? briefDish.id : null,
           remainingToThreshold: Math.max(0, +Number(rem).toFixed(2))
         }
       } catch (e) { /* 失败静默：凑单提示是增强功能 */ }
