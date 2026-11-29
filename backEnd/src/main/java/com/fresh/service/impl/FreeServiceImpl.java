@@ -193,7 +193,7 @@ public class FreeServiceImpl implements FreeService {
             todayPaid = BigDecimal.ZERO; // mapper 聚合已 IFNULL 兜 0，此处对非 SQL 驱动兜底
         }
         if (todayPaid.compareTo(threshold) < 0) {
-            throw new BizException("再挑选" + threshold.subtract(todayPaid)
+            throw new BizException("今日实付还差" + threshold.subtract(todayPaid)
                     .setScale(2, RoundingMode.HALF_UP).toPlainString() + "元，今天带走免费商品");
         }
         if (dish.getStock() == null || dish.getStock() <= 0) {

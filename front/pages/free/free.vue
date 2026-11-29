@@ -416,11 +416,11 @@
 
 <script>
 // 选购型免费领页（多多买菜风格）：
-// 金色舞台大卡（今天带走角标/更换按钮）→ 23:00 截单倒计时 → 门槛进度大按钮（差额纯前端按购物车实时算）→
+// 金色舞台大卡（今天带走角标/更换按钮）→ 23:00 截单倒计时 → 门槛进度大按钮（差额按后端当日实付口径）→
 // 分类 tab 商品选购区（加购走 Vuex 共享购物车，去支付写 openCheckout=1 后 reLaunch 首页与 detail/search 同链路）。
 // 数据：GET /api/free/current（pool 候选池/threshold/todayPaid/claimed/claimedOrder）+
 // GET /api/dishes 全量前端按分类过滤；POST /api/free/claim body { dishId, items }（FreeClaimDTO 契约：
-// items=当前购物车 [{dishId,quantity}]，后端按 dish 表价格重算合计做门槛校验，绝不信任前端金额；
+// items=当前购物车 [{dishId,quantity}]，门槛按当日实付（sumTodayPaid）服务端判定，items 仅凑单展示上报；
 // api 层 freeClaim 签名仍为 dishId-only 且本次仅限改本页，领取请求由页内 claimRequest 直发，语义复刻 request 封装）。
 // 选中免费商品记 localStorage 'freeSelectedDish' 刷新保持；引导弹窗（共享组件 free-gift-guide）
 // 每次进入（onShow）判定弹出：活动 online 且今日未领取就弹，无每日持久化门，已领取不弹；
@@ -580,37 +580,23 @@ export default {
       const d = this.selectedDish
       return (d && d.dishId != null) ? String(d.dishId) : null
     },
-    // 购物车非免费项实付合计 Σ(price×quantity)：差额纯前端按购物车实时算，加购/减购/删除即时联动；
-    // 免费项（id === 当前选中免费 dishId）不计入——0 元随赠单与购物车分离，其原价不参与门槛
-    cartNoFreeTotal() {
-      return this.cart.reduce((total, item) => {
-        if (this.selectedFreeDishId != null && String(item.id) === this.selectedFreeDishId) return total
-        return total + (Number(item.price) || 0) * (Number(item.quantity) || 0)
-      }, 0)
-    },
-    // 距门槛差额（购物车口径）：max(0, threshold - cartNoFreeTotal)，两位小数钳浮点尾差
-    cartRemaining() {
-      return Math.max(0, +(this.threshold - this.cartNoFreeTotal).toFixed(2))
-    },
-    // 购物车口径是否已达门槛（cartNoFreeTotal >= threshold，可点击直接领取）
-    cartReached() { return this.cartRemaining <= 0 },
-    // 当日实付累计（登录态后端下发；契约字段保留解析，差额已改购物车口径，本值不再用于按钮/引导）
+    // 当日实付累计（登录态后端下发；P11-30 起进度/按钮/引导判定与本值同源，不再按购物车实时算）
     todayPaid() {
       const v = Number(this.activity && this.activity.todayPaid)
       return Number.isFinite(v) && v > 0 ? v : 0
     },
-    // 距门槛差额（后端口径，保留兼容解析；差额现以 cartRemaining 购物车实时口径为准）
+    // 距门槛差额（后端当日实付口径，与 claim 判定同源：threshold - todayPaid；后端缺字段时本地同式兜底）
     remainingToThreshold() {
       const given = Number(this.activity && this.activity.remainingToThreshold)
       if (Number.isFinite(given) && given >= 0) return given
       return Math.max(0, +(this.threshold - this.todayPaid).toFixed(2))
     },
-    // 是否已达门槛（后端口径，保留兼容；按钮现以 cartReached 为准）
+    // 是否已达门槛（后端口径，与 claim 判定/大按钮/引导弹窗同源）
     reached() { return this.remainingToThreshold <= 0 },
-    // 门槛进度百分比（大按钮内进度填充，购物车口径），钳 0~100
+    // 门槛进度百分比（大按钮内进度填充，当日实付口径 todayPaid/threshold），钳 0~100
     progressPercent() {
       if (this.threshold <= 0) return 100
-      return Math.min(100, Math.max(0, Math.round((this.cartNoFreeTotal / this.threshold) * 100)))
+      return Math.min(100, Math.max(0, Math.round((this.todayPaid / this.threshold) * 100)))
     },
     // 当前登录用户今日是否已领：current.claimed 优先，兼容旧 claimedToday；
     // 本次会话刚领取成功 / localStorage 'freeClaimDate' 为今日 / 领取记录里已有今日一条时兜底 true（覆盖后端缺字段场景）
@@ -636,13 +622,13 @@ export default {
       const remaining = remainingGiven != null ? remainingGiven : Math.max(0, quota - claimed)
       return { quota, claimed, remaining }
     },
-    // 进度大按钮状态机：已领 > 抢完 > 领取中 > 购物车未达标（去凑单） > 购物车达标（点击免费领取）；
-    // 差额文案随购物车变化实时联动（threshold - cartNoFreeTotal，两位小数）
+    // 进度大按钮状态机：已领 > 抢完 > 领取中 > 实付未达标（去凑单） > 实付达标（点击免费领取）；
+    // 差额文案与后端 claim 400 同句同源（remainingToThreshold 当日实付口径，两位小数）
     claimButton() {
       if (this.claimedFlag) return { text: '今日已领，明天再来', disabled: true, cls: 'btn-claim-disabled' }
       if (this.parsedActivity.remaining <= 0) return { text: '今日已抢完', disabled: true, cls: 'btn-claim-disabled' }
       if (this.claiming) return { text: '领取中…', disabled: true, cls: 'btn-claim-disabled' }
-      if (!this.cartReached) return { text: `再挑选${this.fmtPrice(this.cartRemaining)}元，今天带走免费商品`, disabled: false, cls: '' }
+      if (!this.reached) return { text: `今日实付还差${this.fmtPrice(this.remainingToThreshold)}元，今天带走免费商品`, disabled: false, cls: '' }
       return { text: `已满${this.fmtThreshold(this.threshold)}元，点击免费领取`, disabled: false, cls: 'btn-claim-ready' }
     },
     // 选购区列表：推荐=全量+秒杀优先；上新=最新上架前 10；其余按 category code 前端过滤
@@ -1175,8 +1161,8 @@ export default {
         }
         return
       }
-      // 购物车未达标：大按钮是凑单入口，滚到商品选购区挑商品（不发起领取）
-      if (!this.cartReached) { this.scrollToGoods(); return }
+      // 实付未达标：大按钮是凑单入口，滚到商品选购区挑商品（不发起领取）
+      if (!this.reached) { this.scrollToGoods(); return }
       // 已达标未登录：弹「登录提示」跳登录页带 redirect 回本页（全站同款）
       if (!this.hasToken) {
         uni.showModal({
@@ -1193,7 +1179,8 @@ export default {
       this.doClaim()
     },
     // 领取提交的购物车清单：[{dishId, quantity}]（契约 FreeClaimDTO.items）；
-    // 免费项本身（id === 当前选中免费 dishId）剔除——0 元随赠单与购物车分离，其原价不应参与后端门槛重算，与 cartNoFreeTotal 口径一致
+    // 免费项本身（id === 当前选中免费 dishId）剔除——0 元随赠单与购物车分离，其原价不参与门槛
+    // （后端按当日实付 sumTodayPaid 判定，免费 0 元单 NOT LIKE 'free-%' 天然不计入实付）
     claimItems() {
       return this.cart
         .filter(item => !(this.selectedFreeDishId != null && String(item.id) === this.selectedFreeDishId))
@@ -1242,7 +1229,7 @@ export default {
     // 领取（POST /api/free/claim body { dishId, items }）：选中商品由服务端校验候选池归属，items=当前购物车
     // 由服务端按 dish 表价格重算合计做门槛校验（绝不信任前端金额）；成功 toast 固定文案 +
     // 记 localStorage 'freeClaimDate'（当日不再重复领取，按钮置灰）+ current/记录区刷新；
-    // 门槛不足等失败透出后端 message（形如「再挑选30.01元，今天带走免费商品」，按重算值）
+    // 门槛不足等失败透出后端 message（形如「今日实付还差30.01元，今天带走免费商品」，后端按当日实付重算）
     async doClaim() {
       if (this.claiming) return
       const dish = this.selectedDish

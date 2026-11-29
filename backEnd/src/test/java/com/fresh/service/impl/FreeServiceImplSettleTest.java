@@ -57,7 +57,7 @@ import static org.mockito.Mockito.when;
  * ② 免费领不再按 {@code PayService} 接口注入渠道实现（F-21.4 第 4 条 🔴：一旦 {@code pay.provider=wx}，
  *    经接口注入会拿到 WxPayService → 无条件抛「微信支付未配置，请联系管理员」→ 0 元领取全挂）。
  *    本类的 @Autowired 字段集合里只剩 PaymentSettlement，渠道开关从此打不到免费领；
- * ③ 判定顺序不动：门槛未满足时在进接缝之前就拒（文案逐字「再挑选40.10元，今天带走免费商品」，
+ * ③ 判定顺序不动：门槛未满足时在进接缝之前就拒（文案逐字「今日实付还差40.10元，今天带走免费商品」，
  *    与上线任务文档 F-21.4 G-F 行的实测读数同值；S1/轮19 起门槛按「当日实付」判定
  *    ——sumTodayPaid 桩即实付额，差额=threshold-实付，同值同文案），结算接缝零交互、连回读都不发生。
  * ④ F-80/S2 建单必须有店：服务端自选选空（全店停业）即抛 BizException，主单连 INSERT 都不发——
@@ -247,7 +247,7 @@ class FreeServiceImplSettleTest {
         BizException ex = assertThrows(BizException.class,
                 () -> freeService.claim(USER_ID, FREE_DISH_ID, List.of(cartItem(CART_DISH_ID, 1))));
 
-        assertEquals("再挑选40.10元，今天带走免费商品", ex.getMessage(), "凑单引导文案逐字不动（M9→S1 同源换算）");
+        assertEquals("今日实付还差40.10元，今天带走免费商品", ex.getMessage(), "凑单引导文案逐字（P11-30 D1 引导词换「今日实付还差」，金额换算同源不变）");
         verify(settlement, never()).settle(any(Order.class), any(LocalDateTime.class));
         verify(orderMapper, never()).selectById(any());
         verify(orderMapper, never()).insert(any(Order.class));
@@ -264,7 +264,7 @@ class FreeServiceImplSettleTest {
                 () -> freeService.claim(USER_ID, FREE_DISH_ID, List.of(cartItem(CART_DISH_ID, 8))));
 
         assertEquals(400, ex.getCode());
-        assertEquals("再挑选50.00元，今天带走免费商品", ex.getMessage(),
+        assertEquals("今日实付还差50.00元，今天带走免费商品", ex.getMessage(),
                 "实付 0 → 差额 = threshold 50.00（与展示侧 remainingToThreshold 同源同值）");
         // 门槛拒在一切写之前：建单/结算/限量计数零发生
         verify(settlement, never()).settle(any(Order.class), any(LocalDateTime.class));

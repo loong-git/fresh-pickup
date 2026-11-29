@@ -560,7 +560,7 @@ export function freeCurrent() {
 /**
  * 领取今日免费商品（登录，POST 提交类 20s 超时）：POST /api/free/claim
  * M8 契约升级：请求体 { dishId }（必填，须在当日免费商品候选池 pool 内，否则后端 400「无效的免费商品」；
- * 当日实付未满 threshold 时后端 400，message 形如「再挑选30.01元，今天带走免费商品」）。
+ * 当日实付未满 threshold 时后端 400，message 形如「今日实付还差30.01元，今天带走免费商品」）。
  * 手机号/地址等归属字段仍一律服务端按 token 落库，不信任前端其他字段
  * → R{code,data:{...0元订单}}（totalPrice=0、已自动支付，同下单/收银台订单结构）
  * 失败语义：重复领取/未达门槛/无效商品/已抢完/活动未开放/库存不足均 code:400 且 message 人话透出，调用方须 toast；
