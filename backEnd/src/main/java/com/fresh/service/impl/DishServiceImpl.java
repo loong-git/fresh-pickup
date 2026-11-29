@@ -1,6 +1,7 @@
 package com.fresh.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fresh.common.SqlLikeUtil;
 import com.fresh.dto.RecommendVO;
 import com.fresh.entity.Dish;
 import com.fresh.mapper.DishMapper;
@@ -104,7 +105,14 @@ public class DishServiceImpl implements DishService {
         LambdaQueryWrapper<Dish> wrapper = new LambdaQueryWrapper<>();
         // T-M3-12：category 对齐字典 11 类 code，传值直接等值过滤
         wrapper.eq(hasCategory, Dish::getCategory, category);
-        wrapper.like(!kw.isEmpty(), Dish::getName, kw);
+        // P11-35：kw 先做 LIKE 元字符转义再拼模式串——MP 的 like() 直接把值原样嵌进 '%kw%' 不转义，
+        // 用户输入 % / _ / \ 会改写成通配（实测 keyword=% 曾返回全库 28 条、keyword=100% 命中凡名含 100 的）。
+        // 转义后按字面匹配；正常关键词（不含这三字符）转义前后逐字相同，召回零变化（回归用例锁死）。
+        // 用 apply 而非 like()：MP 3.5.6 的 like() 无 escape 参数，唯一能改模式串形态的入口就是自写片段；
+        // 值仍走 {0} → #{ew.paramNameValuePairs...} 参数绑定（非字符串拼接），SQL 注入面与改前一致。
+        // 转义符依赖 MySQL 默认 ESCAPE '\'（连接级 sql_mode 未开 NO_BACKSLASH_ESCAPES，见 SqlLikeUtil 类注释）。
+        wrapper.apply(!kw.isEmpty(),
+                "name LIKE CONCAT('%', {0}, '%')", SqlLikeUtil.escapeLike(kw));
         // 仅推在售商品由 recommend 控制；列表保持全量（下架商品详情页仍可访问由 onSale 标记）
         // F-116 §2.1：全量不含审核驳回品——C 端可见性恒 audit_status='ok'（下架品照旧出现，现状不变）
         wrapper.eq(Dish::getAuditStatus, Dish.AUDIT_OK);

@@ -7,6 +7,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fresh.common.BizException;
 import com.fresh.common.R;
+import com.fresh.common.SqlLikeUtil;
 import com.fresh.common.WordFilter;
 import com.fresh.dto.MerchantDishCreateDTO;
 import com.fresh.dto.MerchantDishOnSaleDTO;
@@ -135,7 +136,11 @@ public class MerchantDishServiceImpl implements MerchantDishService {
                 .eq(hasCategory, Dish::getCategory, category)
                 // 商家侧 keyword 只做名称 LIKE（契约口径修正③）：C 端的 MATCH AGAINST/别名是搜索语义，
                 // 商家找自己的货不需要，且那条链路是 dishMapper 自写 SQL，会绕开归属条件
-                .like(!kw.isEmpty(), Dish::getName, kw)
+                // P11-35：kw 先做 LIKE 元字符转义（与 C 端 DishServiceImpl#likeSearch 同一工具同一口径）——
+                // MP 的 like() 不转义 % / _ / \，商家搜 % 会把自家全部商品倒出来（语义宽召回，非越权）。
+                // 值走 {0} 参数绑定而非字符串拼接，归属条件 merchant_id 仍是链首，R3' 不受影响。
+                .apply(!kw.isEmpty(),
+                        "name LIKE CONCAT('%', {0}, '%')", SqlLikeUtil.escapeLike(kw))
                 .orderByAsc(Dish::getId));
     }
 
