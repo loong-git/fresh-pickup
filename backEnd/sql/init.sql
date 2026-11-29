@@ -221,7 +221,10 @@ CREATE TABLE order_item (
     PRIMARY KEY (id),
     INDEX idx_order_id (order_id),
     INDEX idx_merchant (merchant_id),
-    INDEX idx_settle (settle_id)
+    INDEX idx_settle (settle_id),
+    -- P11-39（m38-order-item-dish-index.sql 同步，轮37 索引审计）：购买关系校验
+    -- OrderItemMapper#countByUserIdAndDishId 按 dish_id 等值过滤，EXPLAIN 实测原为全表扫描
+    INDEX idx_dish (dish_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单明细表';
 
 -- ----------------------------
