@@ -15,7 +15,19 @@ set -u
 
 DB="${DB_NAME:-fresh_db}"
 DB_USER="${MYSQL_USER:-root}"
-DB_PASS="${MYSQL_PASS:-haohaoxx123}"
+# ⚠ P11-43（2026-12-01 轮61 修正）：**绝不硬编码密码**。
+# 原写法 `DB_PASS="${MYSQL_PASS:-<真实密码>}"` 把 DB 密码明文写进要提交的脚本，
+# 被 f28 门禁 §10 的凭据清单当场抓出（`FAIL 本地 HEAD 树凭据命中行数: 实际=[1] 期望=[0]`）——
+# 门禁立功，也暴露我「写门禁脚本时忘了它自己也在门禁管辖内」的疏忽。
+# 现改为：只读环境变量，未提供则显式报错退出（fail-closed，比用默认密码更安全）。
+DB_PASS="${MYSQL_PASS:-}"
+if [ -z "$DB_PASS" ]; then
+    echo "错误：未提供 MYSQL_PASS 环境变量。" >&2
+    echo "  用法： MYSQL_PASS='<你的库口令>' bash tools/gate/verify-db-consistency.sh" >&2
+    echo "  或：   source start-local.bat 提取的本地凭据后导出 MYSQL_PASS" >&2
+    echo "  （本脚本只读，不会写库；密码仅经 MYSQL_PWD 传给 mysql 客户端，不落盘不出现在命令行）" >&2
+    exit 2
+fi
 export MYSQL_PWD="$DB_PASS"
 
 FAILS=0

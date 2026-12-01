@@ -22,7 +22,14 @@
 -- 执行：mysql -uroot -p --default-character-set=utf8mb4 fresh_db < m24-migration.sql
 -- 同步：init.sql 的建表体与回填与本文件逐字一致（新库走 init.sql 全量重建，存量库走本文件）。
 -- ================================================
-USE fresh_db;
+-- ⚠ P11-41（2026-12-01 轮61 补漏）：**本文件含 `DROP TABLE IF EXISTS coupon_template`**
+-- （会删掉券模板表含运营配置与 issued_count 计数），原第 25 行 `USE fresh_db;` 硬编码库名，
+-- 导致「导入到别的库」时语句仍落 fresh_db 并清掉其券模板表。
+-- 已去掉 USE，由调用方显式指定库（`mysql fresh_db < m24-migration.sql`）；未指定库时会显式报
+-- 「No database selected」而非静默破坏。**它在上方注释 §11-14 行已自带「重放会清模板」的警告**，
+-- 本次去掉 USE 是在此基础上再加一层「不会误伤其他库」的保护。
+-- 轮52 那次事故的复盘里我漏列了本文件（当时只按「含 DROP」筛出 init.sql 与 review.sql），
+-- 轮61 普查时补上——**高危脚本共三个：init.sql / review.sql / m24-migration.sql**。
 
 -- ----------------------------
 -- 券模板表（DDL 逐字照契约 §1）
