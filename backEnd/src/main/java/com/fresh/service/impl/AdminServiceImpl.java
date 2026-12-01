@@ -2323,7 +2323,8 @@ public class AdminServiceImpl implements AdminService {
     /** 抵扣≥门槛=负价单（契约 §4 点名的防资损校验） */
     private static final String CT_AMOUNT_GE_THRESHOLD_MSG = "抵扣金额必须低于使用门槛";
     private static final String CT_VALID_DAYS_INVALID_MSG = "有效天数须为 1-365";
-    private static final String CT_LIMIT_INVALID_MSG = "每人限领须为大于等于 0 的整数";
+    /** P11-34 方案 A：0 不再允许——uk_user_coupon 唯一键使「不限领」无法实现，故收紧为最小 1 */
+    private static final String CT_LIMIT_INVALID_MSG = "每人限领须为大于等于 1 的整数";
     private static final String CT_QUOTA_INVALID_MSG = "总量配额须为大于等于 0 的整数（不限则不传）";
     private static final String CT_STATUS_INVALID_MSG = "status 仅允许 active/disabled";
     private static final String CT_NOT_FOUND_MSG = "券模板不存在";
@@ -2487,8 +2488,15 @@ public class AdminServiceImpl implements AdminService {
         return validDays;
     }
 
+    /**
+     * 每人全史限领校验：≥1（P11-34 方案 A，2026-11-29 用户拍板）。
+     * <p>原口径为「≥0，其中 0 语义上是「不限领」」，但 {@code user_coupon} 的 {@code uk_user_coupon(user_id, coupon_key)}
+     * 唯一键（P11-2 P1-B 的并发竞态防线，正确且不动）语义即「同用户同券至多一行」，
+     * 与「不限领」天然互斥——{@code limit_per_user=0} 实测第 2 次领取仍 400「每人限领 1 张」。
+     * 故 0 不再允许：写入侧（create/update 合并后值）拒绝小于 1 的配置，改由 {@link #CT_LIMIT_INVALID_MSG} 报 400。
+     */
     private static Integer validateLimitPerUser(Integer limitPerUser) {
-        if (limitPerUser == null || limitPerUser < 0) {
+        if (limitPerUser == null || limitPerUser < 1) {
             throw new BizException(CT_LIMIT_INVALID_MSG);
         }
         return limitPerUser;

@@ -55,7 +55,7 @@
           <el-table-column prop="validDays" label="天数" width="60" align="right" />
           <el-table-column label="限领/人" width="70" align="right">
             <template #default="{ row }">
-              <span>{{ row.limitPerUser === 0 ? '不限' : row.limitPerUser }}</span>
+              <span>{{ row.limitPerUser }}</span>
             </template>
           </el-table-column>
           <el-table-column label="总量" width="80" align="right">
@@ -101,7 +101,7 @@
           <el-input v-model="form.validDays" clearable placeholder="必填，领取后有效天数 1-365" />
         </el-form-item>
         <el-form-item label="每人限领">
-          <el-input v-model="form.limitPerUser" clearable placeholder="必填，≥0；0=不限领（全史含已用/过期）" />
+          <el-input v-model="form.limitPerUser" clearable placeholder="必填，≥1（全史含已用/过期；同用户同券仅一张）" />
         </el-form-item>
         <el-form-item label="总量配额">
           <el-input v-model="form.totalQuota" clearable placeholder="选填，≥0；留空=不限总量" />
@@ -118,7 +118,7 @@
         </div>
       </el-form>
       <p class="dialog-note">
-        校验与后端同款（key 形状与冲突、金额形状、抵扣&lt;门槛、天数 1-365、限领/总量 ≥0），后端为准；
+        校验与后端同款（key 形状与冲突、金额形状、抵扣&lt;门槛、天数 1-365、限领 ≥1、总量 ≥0），后端为准；
         保存成功后重拉列表核对，不本地改行；失败原因原样取自服务端 message。
       </p>
       <template #footer>
@@ -242,8 +242,8 @@ function validateForm() {
     return null
   }
   const limitPerUser = parseNonNegInt(String(f.limitPerUser || '').trim())
-  if (limitPerUser === null) {
-    ElMessage.warning('每人限领须为大于等于 0 的整数')
+  if (limitPerUser === null || limitPerUser < 1) {
+    ElMessage.warning('每人限领须为大于等于 1 的整数')
     return null
   }
   let totalQuota = null

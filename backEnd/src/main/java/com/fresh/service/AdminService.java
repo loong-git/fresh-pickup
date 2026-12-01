@@ -399,7 +399,7 @@ public interface AdminService {
      * 上新券模板（{@code POST /api/admin/coupon-templates}）。校验顺序即报错优先级
      * （契约 §4 逐条）：key 形状 {@code ^[a-z0-9_]{2,50}$} → key 撞 uk_coupon_key 400「key 已存在」→
      * title ≤50 → threshold/amount &gt;0 两位小数 → amount &lt; threshold（抵扣≥门槛=负价单）→
-     * validDays 1~365 → limitPerUser ≥0 → totalQuota NULL 或 ≥0 → status ∈ {active,disabled}。
+     * validDays 1~365 → limitPerUser ≥1（P11-34 起 0 不再允许）→ totalQuota NULL 或 ≥0 → status ∈ {active,disabled}。
      * 成功后写审计 {@code coupon_template.create}。
      *
      * @param actor 本次调用者身份，见类注释（null = 静态密钥轨）

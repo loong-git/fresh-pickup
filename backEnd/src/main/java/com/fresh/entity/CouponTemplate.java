@@ -33,7 +33,7 @@ public class CouponTemplate {
     private BigDecimal amount;
     /** 领取后有效天数：claim 写 expire_at = now + valid_days（不再引用 UserCoupon.VALID_DAYS） */
     private Integer validDays;
-    /** 每人全史限领 N 张（含 used/expired）；0=不限——1 时代码路径与常量时代 lifetime 语义逐字等价 */
+    /** 每人全史限领 N 张（含 used/expired）；N≥1——同用户同券受 uk_user_coupon 唯一键约束，实际最小为 1（P11-34） */
     private Integer limitPerUser;
     /** 总量配额；NULL=不限 */
     private Integer totalQuota;

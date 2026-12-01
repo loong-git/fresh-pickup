@@ -49,7 +49,9 @@ public class CouponServiceImpl implements CouponService {
         }
         // 防线一（§2.1 第 2 步）lifetime：limit_per_user>0 时全量计数该 user 该 key 的 user_coupon
         // （含 used/expired——selectCount 只按 user+key 过滤，与常量时代同口径）；
-        // limit_per_user=1 时代码路径与旧语义逐字等价，0=不限（跳过本闸门）
+        // limit_per_user=1 时代码路径与旧语义逐字等价。上限 0 已不可达（P11-34：运营端与后端写入侧
+        // 双重拒绝 <1），下方 >0 判定保留为通用防护——存量脏行若为 0 也只是跳过本闸门，
+        // 仍由第 4 步的 uk_user_coupon 唯一键兜底「同用户同券至多一张」
         if (template.getLimitPerUser() != null && template.getLimitPerUser() > 0) {
             Long lifetime = userCouponMapper.selectCount(new LambdaQueryWrapper<UserCoupon>()
                     .eq(UserCoupon::getUserId, userId)

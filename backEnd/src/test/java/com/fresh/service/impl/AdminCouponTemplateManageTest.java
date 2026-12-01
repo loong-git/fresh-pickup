@@ -182,7 +182,7 @@ class AdminCouponTemplateManageTest {
     void 上新_校验分支逐条400_不落库不写审计() {
         when(couponTemplateMapper.selectByCouponKey(anyString())).thenReturn(null);
         // title 超长 / 金额缺失 / 金额非正 / 三位小数 / amount≥threshold（负价单）/ validDays 越界 /
-        // limitPerUser 负 / totalQuota 负 / status 非法
+        // limitPerUser 0（P11-34：0 不再允许）/ limitPerUser 负 / totalQuota 负 / status 非法
         AdminCouponTemplateCreateDTO[] bads = {
                 createDto("k1", "长".repeat(51), "19.00", "4.00", 7, 1, null, "active"),
                 createDto("k1", null, null, "4.00", 7, 1, null, "active"),
@@ -191,6 +191,7 @@ class AdminCouponTemplateManageTest {
                 createDto("k1", null, "19.00", "19.00", 7, 1, null, "active"),
                 createDto("k1", null, "19.00", "4.00", 0, 1, null, "active"),
                 createDto("k1", null, "19.00", "4.00", 366, 1, null, "active"),
+                createDto("k1", null, "19.00", "4.00", 7, 0, null, "active"),
                 createDto("k1", null, "19.00", "4.00", 7, -1, null, "active"),
                 createDto("k1", null, "19.00", "4.00", 7, 1, -1, "active"),
                 createDto("k1", null, "19.00", "4.00", 7, 1, null, "frozen")};
@@ -202,7 +203,8 @@ class AdminCouponTemplateManageTest {
                 "抵扣金额必须低于使用门槛",
                 "有效天数须为 1-365",
                 "有效天数须为 1-365",
-                "每人限领须为大于等于 0 的整数",
+                "每人限领须为大于等于 1 的整数",
+                "每人限领须为大于等于 1 的整数",
                 "总量配额须为大于等于 0 的整数（不限则不传）",
                 "status 仅允许 active/disabled"};
         for (int i = 0; i < bads.length; i++) {
@@ -230,6 +232,24 @@ class AdminCouponTemplateManageTest {
 
         assertEquals(400, e.getCode());
         assertEquals("抵扣金额必须低于使用门槛", e.getMessage(), "amount<threshold 对合并后的新值判");
+        verify(couponTemplateMapper, never()).updateById(any(CouponTemplate.class));
+        verifyNoInteractions(auditMapper);
+    }
+
+    @Test
+    void 更新_limitPerUser为0_400于合并后校验_不落库() {
+        // P11-34：0 不再允许（uk_user_coupon 唯一键使「不限领」无法实现）。
+        // 存量行若被回填成 1，只传 limitPerUser=0 必须 400；同时验证是与 create 同一句文案。
+        when(couponTemplateMapper.selectById(1L))
+                .thenReturn(row(1L, "coupon_1", "19.00", "4.00", 7, 1, null, "active"));
+        AdminCouponTemplateUpdateDTO dto = new AdminCouponTemplateUpdateDTO();
+        dto.setLimitPerUser(0);
+
+        BizException e = assertThrows(BizException.class,
+                () -> service.updateCouponTemplate(1L, dto, ADMIN_USER_ACTOR));
+
+        assertEquals(400, e.getCode());
+        assertEquals("每人限领须为大于等于 1 的整数", e.getMessage(), "update 与 create 同句文案（单点 validateLimitPerUser）");
         verify(couponTemplateMapper, never()).updateById(any(CouponTemplate.class));
         verifyNoInteractions(auditMapper);
     }

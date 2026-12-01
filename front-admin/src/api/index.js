@@ -1115,7 +1115,7 @@ export function getAdminCouponTemplates() {
  * 上新券模板：POST /api/admin/coupon-templates，body 全量必填字段见 @param。
  * 校验（服务端为准，报错顺序逐条）：key ^[a-z0-9_]{2,50}$ 且不与现存冲突（400「key 已存在」）；
  * title ≤50；threshold/amount >0 两位小数且 amount < threshold（负价单拦截）；
- * validDays 1~365；limitPerUser ≥0；totalQuota 不传=不限（传则 ≥0）；status ∈ {active,disabled}。
+ * validDays 1~365；limitPerUser ≥1（P11-34 起 0 不再允许）；totalQuota 不传=不限（传则 ≥0）；status ∈ {active,disabled}。
  * 成功 message「券模板已新增」。写档限流 IP 10/60s。
  * @param {{couponKey:string, title?:string|null, threshold:number, amount:number, validDays:number,
  *   limitPerUser:number, totalQuota?:number|null, status:string}} body

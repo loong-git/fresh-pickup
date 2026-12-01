@@ -50,10 +50,17 @@ import static org.mockito.Mockito.when;
  * <ul>
  *   <li>【基线对照】A-1 used 后再领 400 / A-2 过期不重领 / B 发放时快照 /
  *       C total_quota=NULL 不拦——旧语义存在的四块，基线绿 → 表实现复跑绿；</li>
- *   <li>【新增语义】A-3 limit_per_user=0 可重领 / C total_quota=2 三领二拒一拒 +
+ *   <li>【新增语义】C total_quota=2 三领二拒一拒 +
  *       issued_count 恰额 / 取消与失败路径不双扣 / 改表后新领得新面额——
  *       表化新增能力（旧代码无此行为、无对照对象），仅表实现后绿。</li>
  * </ul>
+ *
+ * <p><b>P11-34（2026-11-29）删除原 A-3「limit_per_user=0 可领第二张」用例</b>：该用例用
+ * mock 覆盖了库侧 {@code uk_user_coupon} 唯一键（mock 的 insert 永不撞键），断言恒绿、真实库
+ * 恒 400（轮29 实锤），属结构性盲区。新口径下 {@code limit_per_user} 只允许 ≥1（运营端与后端
+ * 写入侧双重拒绝 0），故 limit_per_user=0 分支在生产不可达，写入侧拒绝由
+ * {@code AdminCouponTemplateManageTest} 断言（{@code limitPerUser=0} → 400）；claim 侧
+ * {@code limitPerUser > 0} 判定保持不变，≥1 时的「第二张必拒」由上面 A-1/A-2/A-2b 覆盖。
  *
  * <p><b>本类测不成什么（免得留假收据）</b>：selectCount/条件 UPDATE 的真 SQL 形状、
  * 配额 UPDATE 与 insert 的真事务回滚、DECIMAL 列宽——本类用内存计数/内存表行模拟，
@@ -89,6 +96,15 @@ class CouponTemplateGuardTest {
         when(userCouponMapper.selectCount(any())).thenAnswer(inv -> lifetimeCount);
         doAnswer(inv -> {
             UserCoupon coupon = inv.getArgument(0);
+            // P11-34：内存行库模拟库侧 uk_user_coupon(user_id, coupon_key) 唯一键（m36-coupon-uk.sql）——
+            // 同用户同券已有行即抛 DuplicateKeyException，不再让 mock 的 insert 永真放行（轮29 实锤的
+            // 结构性盲区就是这一处：mock 永不撞键 → 「可重领」断言恒绿而真实库恒 400）
+            boolean duplicated = couponRows.values().stream().anyMatch(row ->
+                    row.getUserId().equals(coupon.getUserId())
+                            && row.getCouponKey().equals(coupon.getCouponKey()));
+            if (duplicated) {
+                throw new org.springframework.dao.DuplicateKeyException("uk_user_coupon");
+            }
             coupon.setId(++idSeq);
             couponRows.put(coupon.getId(), coupon);
             return 1;
@@ -286,21 +302,42 @@ class CouponTemplateGuardTest {
         verify(userCouponMapper, times(1)).insert(any(UserCoupon.class));
     }
 
-    // ================================================================ 【新增语义】防线一泛化：limit_per_user
+    // ================================================================ 【语义修正】防线一：limit_per_user=0 做不到「不限领」
 
     /**
-     * A-3（新增语义，表化能力）：limit_per_user=0 的模板（测试内造）→ 可领第二张。
-     * 常量时代全量 lifetime-once（A-1/A-2 已锁其口径），「不限领」是表化新增分支，无基线对照对象。
+     * P11-34（语义修正，原 A-3「limitPerUser为0_可领第二张」改写）：limit_per_user=0 的模板
+     * （测试内造，等价于存量脏配置）→ 同用户第 2 次领取 <b>400 且文案含「1」</b>。
+     *
+     * <p><b>为什么原用例是错的</b>：原版让 mock 的 {@code insert} 对任何入参都返回 1（永不撞
+     * {@code uk_user_coupon(user_id, coupon_key)}），于是「0 跳过 lifetime 闸门」被读成「可领第二张」，
+     * 断言恒绿。轮29 live 实测：limit_per_user=0 的模板第 2 次领取仍 400「每人限领 1 张」、DB 仅 1 行——
+     * 唯一键（P11-2 P1-B 的并发竞态防线）语义即「同用户同券至多一行」，与「不限领」天然互斥。
+     *
+     * <p><b>现在的夹具</b>：{@code setUp} 的内存行库按真实唯一键语义拒绝重复键（抛
+     * DuplicateKeyException），本用例不再 mock 掉防线，断言的是生产真实行为。结论也是收紧为
+     * {@code limitPerUser ≥ 1}（P11-34 方案 A）的物证：0 的语义无法实现，故写入侧直接拒绝 0
+     * （见 {@code AdminCouponTemplateManageTest}）。
+     *
+     * <p><b>关于 claim 侧代码</b>：{@code limitPerUser > 0} 判定保持原样不动——它是通用防护，
+     * 且存量 4 个模板全为 1（量化 0 条为 0），无需为该分支加特判。
      */
     @Test
-    void limitPerUser为0_可领第二张() {
+    void limitPerUser为0_第2张被唯一键拒_0做不到不限领() {
         long user = 201L;
-        seedTemplate("open_coupon", "10.00", "1.00", 0, null);   // limit_per_user=0 = 不限
-        lifetimeCount = 1L;                       // 已领过一张（全史计数存在）
-        UserCoupon second = service.claim(user, "open_coupon");
-        assertNotNull(second, "limit_per_user=0 跳过 lifetime 闸门，第二张必须放行");
-        assertEquals("open_coupon", second.getCouponKey());
-        verify(userCouponMapper, times(1)).insert(any(UserCoupon.class));
+        seedTemplate("open_coupon", "10.00", "1.00", 0, null);   // limit_per_user=0（旧口径「不限」）
+        lifetimeCount = 0L;
+
+        UserCoupon first = service.claim(user, "open_coupon");
+        assertNotNull(first, "第 1 张必须成功（lifetime=0，0 也跳过该闸门）");
+
+        lifetimeCount = 1L;                       // 全史已有一行（口径与真实计数一致）
+        BizException e = assertThrows(BizException.class, () -> service.claim(user, "open_coupon"));
+
+        assertEquals(400, e.getCode());
+        assertTrue(e.getMessage().contains("1"),
+                "limit_per_user=0 并不能领第二张：uk_user_coupon 唯一键兜底拒，文案=「每人限领 1 张」"
+                        + "（这也是 P11-34 收紧 0 的根据），实际 message=" + e.getMessage());
+        verify(userCouponMapper, times(2)).insert(any(UserCoupon.class)); // 第 2 次确实走到 insert 才被唯一键拒
     }
 
     // ================================================================ 【新增语义】防线三：配额原子

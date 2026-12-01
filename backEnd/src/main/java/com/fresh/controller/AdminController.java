@@ -789,8 +789,8 @@ public class AdminController {
 
     /**
      * 上新券模板（F-113 §4）：{@code POST /api/admin/coupon-templates}。key 形状/冲突、
-     * title 长度、金额形状与 amount&lt;threshold（负价单拦截）、validDays 1~365、limitPerUser ≥0、
-     * totalQuota NULL 或 ≥0、status 值域——校验顺序与 400 文案全部钉在
+     * title 长度、金额形状与 amount&lt;threshold（负价单拦截）、validDays 1~365、
+     * limitPerUser ≥1（P11-34 起 0 不再允许）、totalQuota NULL 或 ≥0、status 值域——校验顺序与 400 文案全部钉在
      * {@code AdminService#createCouponTemplate}。成功后写审计 {@code coupon_template.create}。
      */
     @RateLimit(keyType = RateLimit.KeyType.IP, limit = 10, windowSeconds = 60)  // 写档（F-113 §4，照 F-110）

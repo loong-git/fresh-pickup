@@ -38,7 +38,7 @@ public class AdminCouponTemplateUpdateDTO {
     /** 领取后有效天数：null=不改；传则 1~365 */
     private Integer validDays;
 
-    /** 每人全史限领：null=不改；传则 ≥0（0=不限） */
+    /** 每人全史限领：null=不改；传则 ≥1（P11-34：0 不再允许，同用户同券受唯一键约束实际最小为 1） */
     private Integer limitPerUser;
 
     /** 总量配额：null=不改；传则 ≥0。「改回 NULL=不限」契约未开口子（Jackson null 与缺键不分）——

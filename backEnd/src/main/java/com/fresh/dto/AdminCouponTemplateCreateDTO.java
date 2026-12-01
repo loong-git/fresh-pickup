@@ -30,7 +30,7 @@ public class AdminCouponTemplateCreateDTO {
     /** 领取后有效天数：1~365 */
     private Integer validDays;
 
-    /** 每人全史限领：≥0（0=不限） */
+    /** 每人全史限领：≥1（P11-34：0 不再允许，同用户同券受唯一键约束实际最小为 1） */
     private Integer limitPerUser;
 
     /** 总量配额：NULL=不限；传则 ≥0 */

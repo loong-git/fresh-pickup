@@ -306,7 +306,8 @@ CREATE TABLE user_coupon (
 -- ----------------------------
 -- 券模板表（F-113 表化，m24-migration.sql 同步，DDL 逐字照契约 §1）：
 -- 模板从 CouponServiceImpl.TEMPLATES 代码常量迁表（表为唯一真源，双源必漂移）；
--- limit_per_user 泛化 lifetime 语义（1=与常量时代逐字等价，0=不限）；
+-- limit_per_user 泛化 lifetime 语义（1=与常量时代逐字等价；P11-34 起只允许 ≥1，
+-- 0 不再允许——uk_user_coupon 唯一键使「不限领」无法实现，运营端与后端双重拒绝）；
 -- total_quota/issued_count 条件 UPDATE 原子扣减（照 user.cash_rewarded 封顶闸门范式）；
 -- 发放时 threshold/amount/expire_at(=now+valid_days) 全取表行快照落 user_coupon，核销不回读模板。
 -- 回填 4 行照旧 TEMPLATES 常量逐字：coupon_1(19,4)/coupon_2(30,5)/coupon_3(50,21)/newbie_gift(30,8)；
@@ -321,7 +322,7 @@ CREATE TABLE coupon_template (
     threshold      DECIMAL(10,2) NOT NULL                COMMENT '使用门槛',
     amount         DECIMAL(10,2) NOT NULL                COMMENT '抵扣金额',
     valid_days     INT           NOT NULL DEFAULT 7      COMMENT '领取后有效天数',
-    limit_per_user INT           NOT NULL DEFAULT 1      COMMENT '每人全史限领 N 张（含 used/expired）；0=不限',
+    limit_per_user INT           NOT NULL DEFAULT 1      COMMENT '每人全史限领 N 张（含 used/expired）；N≥1——同用户同券受 uk_user_coupon 唯一键约束，实际最小为 1（P11-34）',
     total_quota    INT           NULL                    COMMENT '总量配额；NULL=不限',
     issued_count   INT           NOT NULL DEFAULT 0      COMMENT '已发计数（配额原子扣减用）',
     status         VARCHAR(20)   NOT NULL DEFAULT 'active' COMMENT 'active 启用 / disabled 停用（claim/center 均不可见）',
