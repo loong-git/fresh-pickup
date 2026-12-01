@@ -20,7 +20,9 @@
 -- 执行：mysql -uroot -p --default-character-set=utf8mb4 fresh_db < m39-coupon-limit-comment.sql
 -- 同步：init.sql 的 coupon_template 建表体列注释与本文件逐字一致（新库走 init.sql 全量重建）。
 -- ============================================================================
-USE fresh_db;
+-- ⚠ P11-41（2026-12-01 轮52 事故教训）：已去掉 `USE fresh_db;` 硬编码库名，
+-- 由调用方显式指定库（`mysql fresh_db < m39-...sql`）。本文件只改列注释、无 DROP，风险低，
+-- 但为与 init.sql 的统一纪律保持一致（不切库），同样去除 USE。
 
 ALTER TABLE coupon_template
   MODIFY COLUMN limit_per_user INT NOT NULL DEFAULT 1

@@ -81,8 +81,17 @@
 --       账号由主会话用一次性 SQL 造；两处 CREATE 体逐字一致（同 m17 ops_log / m18 store_apply 的先例，改结构须两处同步）
 -- ================================================
 
+-- ⚠ P11-41（2026-12-01 轮52 事故教训）：**本文件含 12 个 DROP TABLE IF EXISTS，且执行会切库**。
+-- 原第 84-85 行是 `CREATE DATABASE IF NOT EXISTS fresh_db;` + `USE fresh_db;` —— 硬编码库名，
+-- 导致「mysql -u root -p 目标库 < init.sql」时语句**全部落到 fresh_db**、把目标库静默变成空库
+-- 且**清空 fresh_db 现有数据**（2026-12-01 实测事故：误以为导入到 fresh_test52，实际 DROP 了
+-- fresh_db 的 orders/user 等 8 张表数据）。
+-- 修复：改为**不切库**——建库语句保留（新机器首次部署需要），但**去掉 USE**，由调用方显式指定库
+-- （`mysql -u root -p fresh_db < init.sql`），这样 `DROP TABLE` 只作用于调用方指定的库。
+-- 与原行为等价性：标准部署流程本来就是「先建库再导入到该库」，去掉 USE 后行为完全一致；
+-- 差别只在于「误导入到别的库」时不会再静默破坏 fresh_db。
+-- 若调用方没指定库，语句会因「No database selected」**显式失败**（比静默写错库安全）。
 CREATE DATABASE IF NOT EXISTS fresh_db DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE fresh_db;
 
 -- ----------------------------
 -- 用户表（T-M2-01）：手机号登录账号，新手机号登录时静默注册

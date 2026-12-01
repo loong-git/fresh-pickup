@@ -1,7 +1,12 @@
 -- ================================================
 -- 评价表
 -- ================================================
-USE fresh_db;
+-- ⚠ P11-41（2026-12-01 轮52 事故教训）：本文件含 `DROP TABLE IF EXISTS review`（会清评价数据）。
+-- 原第 4 行 `USE fresh_db;` 硬编码库名，导致「导入到别的库」时语句仍落 fresh_db 并清掉其评价表。
+-- 已去掉 USE，由调用方显式指定库（`mysql fresh_db < review.sql`）；未指定库时会显式报
+-- 「No database selected」而非静默破坏。
+-- 注意：本文件是**早期一次性建表脚本**，现结构已并入 init.sql（第 356 行 review 建表）；
+-- 正常部署不要再执行本文件，仅作历史留档。
 
 DROP TABLE IF EXISTS review;
 CREATE TABLE review (
