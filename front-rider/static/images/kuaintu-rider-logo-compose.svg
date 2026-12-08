@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <image href="kuaintu-rider-logo-source.png" x="0" y="0" width="1254" height="1254"/>
+  <defs>
+    <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ca0305"/>
+      <stop offset="1" stop-color="#cf0305"/>
+    </linearGradient>
+  </defs>
+  <path d="M315 790H939V966H315Z" fill="url(#cover)"/>
+  <path d="M365 891H459M795 891H889" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+  <text x="627" y="944" fill="#fff" font-family="Hiragino Sans GB, STHeiti, sans-serif" font-size="126" font-weight="800" letter-spacing="10" text-anchor="middle">配送</text>
+</svg>

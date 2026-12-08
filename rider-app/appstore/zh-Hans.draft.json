@@ -1,0 +1,18 @@
+{
+  "status": "本地草稿，未提交；须在iOS功能、后台服务及主体确认后复核",
+  "name": "快兔配送",
+  "subtitle": "快兔配送骑手工作台",
+  "primaryLocale": "zh-Hans",
+  "keywords": "快兔,骑手,配送,接单,生鲜,订单,配送工作台",
+  "promotionalText": "为快兔配送骑手提供清晰的订单处理与配送工作台。",
+  "description": "快兔配送是面向已开通骑手权限账号的配送工作应用。\n\n【账号登录】\n支持手机号密码登录和短信验证码登录，账号权限由平台统一管理。\n\n【配送工作台】\n查看配送任务与订单信息，按服务端派单结果处理接单、拒单，并记录到店、取货和送达进度。\n\n【工作状态】\n管理上线与下线状态，在明确授权后使用定位辅助配送业务。\n\n【账号资料】\n查看个人资料及配送相关记录。\n\n本应用供配送骑手使用，消费者购物请使用对应的快兔生鲜服务。实际可用功能以所在服务区域及平台开通情况为准。",
+  "releaseNotes": "首个iOS版本。提供骑手登录、配送任务查看与配送进度处理。",
+  "categoryCandidate": "Business / 商务（由主体确认实际业务与分发方式后选择）",
+  "supportUrl": null,
+  "marketingUrl": null,
+  "privacyPolicyUrl": null,
+  "userTermsUrl": null,
+  "copyright": null,
+  "reviewContact": null,
+  "reviewAccount": null
+}

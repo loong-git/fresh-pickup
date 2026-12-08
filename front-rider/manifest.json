@@ -1,0 +1,16 @@
+{
+  "name": "快兔配送",
+  "appid": "__UNI__RIDER01",
+  "description": "快兔配送骑手工作台",
+  "h5": {"title": "快兔配送"},
+  "mp-weixin": {
+    "appid": "wx0d64fa974ae7fb20",
+    "permission": {
+      "scope.userLocation": {"desc": "用于骑手配送定位和预计送达时间展示"},
+      "scope.userLocationBackground": {"desc": "用于配送中切到后台时持续同步位置"}
+    },
+    "requiredPrivateInfos": ["getLocation", "startLocationUpdate", "startLocationUpdateBackground", "onLocationChange"],
+    "requiredBackgroundModes": ["location"],
+    "setting": {"urlCheck": false}
+  }
+}
