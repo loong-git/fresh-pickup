@@ -1,0 +1,35 @@
+{
+  "status": "unpublished_candidate",
+  "sourceRevision": {
+    "privacy": "privacy-draft.2",
+    "terms": "terms-draft.2"
+  },
+  "productionApi": "https://fresh.ssszhuo.com",
+  "productionWebSocket": "wss://fresh.ssszhuo.com/ws/rider-orders",
+  "plannedLegalUrls": {
+    "privacy": "https://fresh.ssszhuo.com/rider/legal/privacy.html",
+    "terms": "https://fresh.ssszhuo.com/rider/legal/terms.html"
+  },
+  "app": {
+    "bundleId": "com.kuaintu.kuaintuRider",
+    "version": "1.0.0",
+    "candidateBuild": "4"
+  },
+  "deployment": {
+    "publishApproved": false,
+    "testFlightUploadApproved": false
+  },
+  "notes": [
+    "Candidate only; URLs are planned and are not asserted live.",
+    "Operator legal name remains pending license-name verification.",
+    "Production automatic dispatch remains disabled."
+  ],
+  "legal": {
+    "privacyVersion": "1.0",
+    "termsVersion": "1.0",
+    "effectiveDate": "2026-11-16",
+    "privacyUrl": "https://fresh.ssszhuo.com/rider/legal/privacy.html",
+    "termsUrl": "https://fresh.ssszhuo.com/rider/legal/terms.html",
+    "status": "pending_final_text_approval"
+  }
+}

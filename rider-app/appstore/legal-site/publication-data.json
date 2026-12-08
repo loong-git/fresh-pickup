@@ -1,0 +1,48 @@
+{
+  "status": "draft",
+  "draftOnly": true,
+  "operator": {
+    "status": "proposed_pending_owner_verification",
+    "legalName": "崇阳县快马食品经营部",
+    "organizationType": "个体工商户",
+    "registrationAddress": "湖北省咸宁市崇阳县港口乡北山村四组65号",
+    "serviceAddress": "湖北省咸宁市崇阳县港口乡北山村四组65号",
+    "privacyContactName": "",
+    "privacyEmail": "zhoujiyangfafa@163.com",
+    "privacyPhone": "",
+    "supportEmail": "zhoujiyangfafa@163.com",
+    "supportPhone": "",
+    "appleDeveloperAccountHolderRelation": "pending_owner_confirmation"
+  },
+  "versions": {
+    "privacyDraftRevision": "privacy-draft.1",
+    "termsDraftRevision": "terms-draft.1",
+    "privacyPolicyVersion": "",
+    "userTermsVersion": "",
+    "legalDocumentVersion": "",
+    "effectiveDate": ""
+  },
+  "urls": {
+    "privacyPolicyUrl": "",
+    "userTermsUrl": ""
+  },
+  "futureCompanyTransition": {
+    "planned": true,
+    "companyLegalName": "",
+    "unifiedSocialCreditCode": "",
+    "registeredAddress": "",
+    "serviceAddress": "",
+    "privacyContactName": "",
+    "privacyEmail": "",
+    "privacyPhone": "",
+    "agreementStructureReviewRequired": true,
+    "legalDocumentVersionChangeRequired": true,
+    "userNoticeRequired": true,
+    "renewedConsentAssessmentRequired": true,
+    "appPrivacyDisclosureUpdateRequired": true,
+    "appFilingAndStoreMetadataReviewRequired": true,
+    "domainAndDataProcessorReviewRequired": true,
+    "effectiveDate": "",
+    "ownerApproval": false
+  }
+}
