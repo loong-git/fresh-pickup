@@ -98,7 +98,7 @@
 // 又各追加一页，现为十八条业务入口）：右上角标明当前是「运营端」（本仓第四端，与 C 端/商家端/主理人端区分），
 // 并给退出登录——本期后端无登出端点（JWT 无状态），退出 = 清 admin_token + 回 /login，
 // 清态与跳转都走 api 层的 logout()，本组件不各自读 storage（键名真源只有 TOKEN_STORAGE_KEY 一处）。
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { logout, setForbiddenHandler } from './api'
@@ -131,6 +131,12 @@ const adminTheme = ref(readAdminTheme())
 const toggleAdminTheme = () => {
   adminTheme.value = window.__setAdminTheme(adminTheme.value === 'dark' ? 'light' : 'dark')
 }
+// 订阅切换广播：登录页（顶栏未渲染时）切了主题，这里的读数要跟着回填，否则登录后顶栏图标与提示会是旧档
+const syncAdminTheme = () => {
+  adminTheme.value = readAdminTheme()
+}
+onMounted(() => window.addEventListener('admin-theme-change', syncAdminTheme))
+onBeforeUnmount(() => window.removeEventListener('admin-theme-change', syncAdminTheme))
 
 // P4-7 §6（D6）：403 的全局出口。api 层 handleEnvelope 在 403 分支先把信封通知到这里，
 // 再原样 reject 给页面（页面既有的 forbidden 态 / 结果条不受影响）——本组件只负责这一次性的

@@ -36,6 +36,8 @@ window.__setAdminTheme = (theme) => {
     // 落盘失败只影响「刷新后是否记住主题」，本会话的切换照常生效
   }
   document.documentElement.classList.toggle('dark', next === 'dark')
+  // 切换后广播一次：壳顶栏与登录页各自持有的读数订阅它回填，避免「登录页切了、顶栏读数还是旧的」
+  window.dispatchEvent(new CustomEvent('admin-theme-change', { detail: next }))
   return next
 }
 

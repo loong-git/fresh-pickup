@@ -226,7 +226,7 @@ const codeHint = computed(() => (CODE_HINTS[errorCode.value] || '')
 async function load() {
   // FE-G6-3 在飞守卫：请求未回时不再发第二条（分页器 @current-change / @size-change、
   // 「重试」按钮同守这一条），否则乱序回包会把上一页的行画在下一页的高亮下。
-  // 照 Login.vue:101 的同一精神，复用本页已有的单值 viewState，不新增第二个状态变量、不加定时器。
+  // 照 Login.vue 里 onSubmit 的在飞守卫同一精神，复用本页已有的单值 viewState，不新增第二个状态变量、不加定时器。
   if (viewState.value === 'loading') return
   viewState.value = 'loading'
   errorText.value = ''
