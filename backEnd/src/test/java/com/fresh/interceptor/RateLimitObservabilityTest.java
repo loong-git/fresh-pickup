@@ -12,8 +12,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.method.HandlerMethod;
 
@@ -21,10 +24,12 @@ import java.lang.reflect.Method;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -255,5 +260,56 @@ class RateLimitObservabilityTest {
         assertNotNull(delete, "清理 SQL 必须挂在 deleteByHitTimeBefore");
         assertTrue(delete.value()[0].contains("DELETE FROM rate_limit_hit WHERE hit_time < #{before}"),
                 "只删 hit_time 严格早于 cutoff 的行（30 天内一行不动），实际=" + delete.value()[0]);
+    }
+
+    // ---- P11-44 启动补跑（契约 §4 T1~T3）：cron 路径一字不改，只新增一个触发点 ----
+
+    @Test
+    @DisplayName("启动补跑：cleanupOnStartup 恰删 1 次、cutoff = now-30 天（mock 日期断言，与 cron 路径同口径）")
+    void 启动补跑删三十天前恰一次() {
+        RateLimitHitService service = mock(RateLimitHitService.class);
+        RateLimitHitCleanupTask task = new RateLimitHitCleanupTask();
+        ReflectionTestUtils.setField(task, "rateLimitHitService", service);
+        when(service.deleteHitsBefore(any())).thenReturn(61);
+
+        task.cleanupOnStartup();
+
+        ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(service, times(1)).deleteHitsBefore(cutoff.capture());
+        assertTrue(Duration.between(cutoff.getValue(), LocalDateTime.now().minusDays(30)).getSeconds() < 5,
+                "启动补跑 cutoff 必须 ≈ now-30 天（P11-44 T1，与 cron 路径同一口径），实际=" + cutoff.getValue());
+    }
+
+    @Test
+    @DisplayName("启动补跑兜异常：deleteHitsBefore 抛 RuntimeException → cleanupOnStartup 不向外抛（不拖垮启动）")
+    void 启动补跑删库失败不外抛() {
+        RateLimitHitService service = mock(RateLimitHitService.class);
+        RateLimitHitCleanupTask task = new RateLimitHitCleanupTask();
+        ReflectionTestUtils.setField(task, "rateLimitHitService", service);
+        when(service.deleteHitsBefore(any())).thenThrow(new RuntimeException("db down"));
+
+        // ApplicationReadyEvent 监听器外抛 = SpringApplication.run 判启动失败：异常必须止步于 cleanupOnStartup 内
+        assertDoesNotThrow(() -> task.cleanupOnStartup(), "启动路径的清理异常不得外抛（P11-44 T2）");
+        // 异常确实来自 DELETE 调用（而非没走到）：恰调用 1 次
+        verify(service, times(1)).deleteHitsBefore(any());
+    }
+
+    @Test
+    @DisplayName("触发点注解钉死：cleanupOnStartup 挂 @EventListener(ApplicationReadyEvent)；cleanupExpiredHits 的 cron 仍为 0 30 3 * * ?")
+    void 两个触发点注解钉死() throws Exception {
+        // 启动补跑必须监听 ApplicationReadyEvent（防误摘注解 → 补跑静默失效）
+        EventListener listener = RateLimitHitCleanupTask.class
+                .getMethod("cleanupOnStartup")
+                .getAnnotation(EventListener.class);
+        assertNotNull(listener, "cleanupOnStartup 必须挂 @EventListener（P11-44 T3）");
+        assertTrue(Arrays.asList(listener.value()).contains(ApplicationReadyEvent.class),
+                "@EventListener 必须含 ApplicationReadyEvent.class，实际=" + Arrays.toString(listener.value()));
+
+        // 防误删 cron：补跑是「新增」触发点，每日 03:30 那条必须原样在
+        Scheduled scheduled = RateLimitHitCleanupTask.class
+                .getMethod("cleanupExpiredHits")
+                .getAnnotation(Scheduled.class);
+        assertNotNull(scheduled, "cron 触发点的 @Scheduled 不得被误删");
+        assertEquals("0 30 3 * * ?", scheduled.cron(), "cron 仍为每日 03:30（P11-44 D6：DAILY_CRON 原样不动）");
     }
 }
