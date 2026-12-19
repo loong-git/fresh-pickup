@@ -11,6 +11,14 @@
 #
 # 安全说明：密码默认从环境变量 MYSQL_PASS 读取（生产用 root 密码或为 fresh_backup
 # 专用最小权限账号赋 SELECT 权限），脚本内的默认值仅适配当前开发环境。
+#
+# 轮替范围（P11-46）：
+#   清理只针对本脚本自己的产物形态 <库名>_YYYY-MM-DD.sql.gz（如 fresh_db_2026-12-19.sql.gz），
+#   按修改时间只留最近 7 份；同目录下的命名基线、未压缩 .sql、README、子目录等一律不碰。
+#   手工留存的基线请避开这个形态（库名_日期.sql.gz），或者另放一个目录。
+#
+# 本地用法（输出到仓库 logs/backup/，密码走环境变量）：
+#   BACKUP_DIR=logs/backup MYSQL_PASS=… bash deploy/backup.sh
 # ============================================================================
 set -euo pipefail
 
@@ -49,9 +57,23 @@ else
 fi
 
 # ---- 清理旧备份：按修改时间倒序，只保留最近 KEEP 份 ----
-ls -1t "$BACKUP_DIR"/${DB_NAME}_*.sql.gz 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do
-    echo "[$(date '+%F %T')] 清理过期备份：$old"
-    rm -f "$old"
-done
+# 轮替范围（P11-46）：只认本脚本自己的产物形态 <DB_NAME>_YYYY-MM-DD.sql.gz；同目录的
+# 手工基线、未压缩 .sql、README、子目录等一律不碰。
+# 库名前缀用 awk 的 substr 做固定字符串比对，而不是把 DB_NAME 拼进正则：库名里的
+# . * [ ] 等正则元字符不会被当成模式；只有前缀之后的剩余部分才做日期形态正则。
+# （不用 -v 传 DB_NAME：-v 会解析值里的反斜杠转义，ENVIRON 取到的才是原样字符串。）
+# 目录为空 / 无匹配时 ls、awk 都正常退出（状态 0），set -euo pipefail 下不会中止。
+ls -1t "$BACKUP_DIR" 2>/dev/null \
+    | DB_NAME="$DB_NAME" awk 'BEGIN { p = ENVIRON["DB_NAME"] "_"; n = length(p) }
+        substr($0, 1, n) == p && substr($0, n + 1) ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\.sql\.gz$/ { print }' \
+    | tail -n +$((KEEP + 1)) \
+    | while read -r name; do
+        old="$BACKUP_DIR/$name"
+        # 只删普通文件：-f 会跟随符号链接，所以再加 ! -L 把链接排除；子目录等同样跳过
+        if [ -f "$old" ] && [ ! -L "$old" ]; then
+            echo "[$(date '+%F %T')] 清理过期备份：$old"
+            rm -f "$old"
+        fi
+    done
 
 echo "[$(date '+%F %T')] 备份任务结束"
