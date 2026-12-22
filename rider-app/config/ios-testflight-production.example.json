@@ -1,0 +1,11 @@
+{
+  "API_BASE_URL": "https://fresh.ssszhuo.com",
+  "RIDER_DISTRIBUTION_CHANNEL": "testflight",
+  "ALLOW_PRODUCTION_API": "true",
+  "TESTFLIGHT_PRODUCTION_API": "true",
+  "TEST_LOCATION_MODE": "false",
+  "TEST_LEGAL_DRAFT": "true",
+  "PRIVACY_POLICY_URL": "https://rider-test.ssszhuo.com/legal/privacy.html",
+  "USER_TERMS_URL": "https://rider-test.ssszhuo.com/legal/terms.html",
+  "LEGAL_DOCUMENT_VERSION": ""
+}

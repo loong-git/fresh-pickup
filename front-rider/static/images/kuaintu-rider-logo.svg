@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f22d26"/>
+      <stop offset="1" stop-color="#d70812"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="13" flood-color="#8f0b12" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <path fill="url(#body)" d="M90 139C124 93 181 82 226 111c18 12 42 12 60 0 45-29 102-18 136 28 37 51 32 121-10 166L291 433c-20 22-50 22-70 0L100 305c-42-45-47-115-10-166Z"/>
+  </g>
+  <g fill="#35ad1b">
+    <ellipse cx="256" cy="64" rx="24" ry="54"/>
+    <ellipse cx="191" cy="82" rx="20" ry="48" transform="rotate(-38 191 82)"/>
+    <ellipse cx="321" cy="82" rx="20" ry="48" transform="rotate(38 321 82)"/>
+  </g>
+  <g transform="skewX(-8) translate(18 0)">
+    <text x="256" y="267" fill="#ffe500" stroke="#ffe500" stroke-width="5" paint-order="stroke" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="132" font-weight="900" text-anchor="middle">快兔</text>
+    <path d="M144 293c58 10 139 1 229-37-47 42-126 66-229 66 18-9 32-19 41-30" fill="#ffe500"/>
+  </g>
+  <path d="M137 350h43M332 350h43" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+  <text x="256" y="370" fill="#fff" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="58" font-weight="800" letter-spacing="8" text-anchor="middle">配送</text>
+</svg>

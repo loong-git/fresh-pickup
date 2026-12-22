@@ -1,0 +1,11 @@
+{
+  "pages": [
+    {"path": "pages/login/login", "style": {"navigationStyle": "custom"}},
+    {"path": "pages/orders/orders", "style": {"navigationStyle": "custom", "enablePullDownRefresh": true, "backgroundTextStyle": "dark"}},
+    {"path": "pages/income/income", "style": {"navigationStyle": "custom", "enablePullDownRefresh": true, "backgroundTextStyle": "dark"}},
+    {"path": "pages/profile/profile", "style": {"navigationStyle": "custom", "enablePullDownRefresh": true, "backgroundTextStyle": "dark"}},
+    {"path": "pages/legal/terms", "style": {"navigationBarTitleText": "用户服务协议"}},
+    {"path": "pages/legal/privacy", "style": {"navigationBarTitleText": "隐私保护政策"}}
+  ],
+  "globalStyle": {"navigationBarBackgroundColor": "#E02020", "navigationBarTextStyle": "white", "backgroundColor": "#f6f7f8"}
+}

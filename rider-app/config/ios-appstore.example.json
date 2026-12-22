@@ -1,0 +1,10 @@
+{
+  "API_BASE_URL": "https://fresh.ssszhuo.com",
+  "RIDER_DISTRIBUTION_CHANNEL": "appstore",
+  "ALLOW_PRODUCTION_API": "false",
+  "TEST_LOCATION_MODE": "false",
+  "TEST_LEGAL_DRAFT": "false",
+  "PRIVACY_POLICY_URL": "",
+  "USER_TERMS_URL": "",
+  "LEGAL_DOCUMENT_VERSION": ""
+}
