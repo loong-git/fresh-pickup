@@ -36,6 +36,19 @@ const routes = [
     component: () => import('../views/DishEdit.vue'),
     meta: { requiresAuth: true }
   },
+  // P12-3 第三批：备货单（只读）与供货明细（含缺货登记写侧）
+  {
+    path: '/pickup-plan',
+    name: 'pickup-plan',
+    component: () => import('../views/PickupPlan.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/plan-orders',
+    name: 'plan-orders',
+    component: () => import('../views/PlanOrders.vue'),
+    meta: { requiresAuth: true }
+  },
   // 未知路径统一回工作台（登录守卫会拦未登录用户）
   { path: '/:pathMatch(.*)*', redirect: '/workspace' }
 ]

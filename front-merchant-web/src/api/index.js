@@ -152,10 +152,12 @@ function request(options) {
   const timer = setTimeout(() => controller.abort(), timeoutMs)
 
   return new Promise((resolve, reject) => {
+    // P12-3 第三批：noBody 显式声明「此端点不收请求体」（如 PUT shortage），此时绝不序列化 '{}'
+    const noBody = options.noBody === true
     fetch(BASE_URL + options.url, {
       method,
       headers,
-      body: options.data !== undefined && method !== 'GET' ? JSON.stringify(options.data) : undefined,
+      body: !noBody && options.data !== undefined && method !== 'GET' ? JSON.stringify(options.data) : undefined,
       signal: controller.signal
     })
       .then((res) => res.json().then(
@@ -276,6 +278,36 @@ export function getPendingReplyCount() {
   return request({
     url: '/api/merchant/reviews/pending-reply-count',
     method: 'GET'
+  })
+}
+
+// ==================== P12-3 第三批：供货明细与缺货登记 ====================
+
+/**
+ * 供货明细分页：GET /api/merchant/order-items?date=&status=&page=&size=
+ * status 值域 pending_pickup | completed | all；date 空 = 不限自提日期（后端无默认值）；
+ * page/size 后端「夹而不拒」并回显生效值。空值不下发。
+ */
+export function getMerchantOrderItems(query) {
+  const src = query && typeof query === 'object' ? query : {}
+  const params = {}
+  if (src.date) params.date = src.date
+  if (src.status) params.status = src.status
+  if (src.page) params.page = Number(src.page)
+  if (src.size) params.size = Number(src.size)
+  return request({ url: withQuery('/api/merchant/order-items', params), method: 'GET' })
+}
+
+/**
+ * 登记缺货：PUT /api/merchant/order-items/{orderItemId}/shortage，**无请求体**。
+ * 端点不收 @RequestBody（fulfill_status 由服务端钉死），故走 noBody 支不序列化请求体；
+ * 他商家行与不存在行同为 404「订单不存在」。出参 data 为 null、message 为「已登记缺货」。
+ */
+export function registerShortage(orderItemId) {
+  return request({
+    url: '/api/merchant/order-items/' + encodeURIComponent(orderItemId) + '/shortage',
+    method: 'PUT',
+    noBody: true
   })
 }
 

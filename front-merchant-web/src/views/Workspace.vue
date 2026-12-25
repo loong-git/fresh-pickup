@@ -57,11 +57,11 @@
         <div v-if="todayStatTime" class="kpi-time">拉取于 {{ todayStatTime }}</div>
       </div>
 
-      <!-- P12-3 入口卡片：商品管理已启用（/dishes），其余五张本批禁用态占位 -->
+      <!-- P12-3 入口卡片：商品管理、备货单已启用，其余四张本批禁用态占位 -->
       <div class="card entry-card">
         <div class="entry-card-title">业务入口</div>
         <div class="entry-grid">
-          <!-- 商品管理：可点入口（P12-3 第二批接通），其余五个 disabled 占位 -->
+          <!-- 商品管理：可点入口（P12-3 第二批接通），其余四张 disabled 占位 -->
           <button
             type="button"
             class="entry-item entry-item-live"
@@ -79,6 +79,25 @@
             <span class="entry-desc">上新 / 改价 / 库存</span>
             <span class="entry-open">进入管理</span>
           </button>
+          <!-- 备货单：P12-3 第三批接通（可点入口），保留今日待备徽标 -->
+          <button
+            type="button"
+            class="entry-item entry-item-live"
+            title="进入备货单"
+            @click="goPickupPlan"
+          >
+            <span class="entry-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+            </span>
+            <span class="entry-name">备货单</span>
+            <span class="entry-desc">备货 / 发货</span>
+            <span class="entry-open">进入备货单</span>
+            <span v-if="todayStockBadge > 0" class="entry-badge">{{ todayStockBadge > 99 ? '99+' : todayStockBadge }}</span>
+          </button>
           <button
             v-for="entry in disabledEntries"
             :key="entry.key"
@@ -89,8 +108,6 @@
           >
             <span class="entry-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <rect v-if="entry.key === 'stock'" x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                <path v-if="entry.key === 'stock'" d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
                 <line v-if="entry.key === 'dashboard'" x1="18" y1="20" x2="18" y2="10"></line>
                 <line v-if="entry.key === 'dashboard'" x1="12" y1="20" x2="12" y2="4"></line>
                 <line v-if="entry.key === 'dashboard'" x1="6" y1="20" x2="6" y2="14"></line>
@@ -123,6 +140,10 @@ const router = useRouter()
 // P12-3 第二批：工作台「商品管理」入口点进列表页
 const goDishes = () => {
   router.push('/dishes')
+}
+// P12-3 第三批：工作台「备货单」入口点进备货单页
+const goPickupPlan = () => {
+  router.push('/pickup-plan')
 }
 
 const viewState = ref('loading')
@@ -163,8 +184,8 @@ const auditText = computed(() => {
 })
 const auditTagType = computed(() => (auditStatus.value === 'approved' ? 'success' : auditStatus.value === 'rejected' ? 'danger' : 'warning'))
 
+// P12-3 第三批：备货单已接通为可点入口，占位仅剩四张
 const disabledEntries = computed(() => [
-  { key: 'stock', title: '备货单', desc: '备货 / 发货', badge: todayStockBadge.value },
   { key: 'dashboard', title: '数据看板', desc: '销量 / 取消', badge: 0 },
   { key: 'marketing', title: '营销参与态', desc: '秒杀 / 免费领', badge: 0 },
   { key: 'settlement', title: '结算账单', desc: '账期 / 对账', badge: 0 },
