@@ -2,7 +2,7 @@
 // 用法：node logs/scratch38/net500-audit.cjs [基线commit]     —— 给了 commit 就按 `git show <commit>:<file>` 审历史版本（变异自验用）
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const BASE = process.argv[2] || null;
-const ROOTS = ["front-partner", "front-admin/src", "front"];
+const ROOTS = ["front-partner", "front-admin/src", "front", "front-merchant-web/src"];
 const SKIP = new Set(["node_modules", "unpackage", "dist", ".git", "target", "static"]);
 const files = [];
 for (const r of ROOTS) (function w(d) {

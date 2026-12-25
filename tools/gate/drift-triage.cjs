@@ -65,7 +65,7 @@ function walk(dir, acc) {
   }
   return acc;
 }
-const INDEX = { backEnd: "backEnd/src/main", admin: "front-admin/src", partner: "front-partner", front: "front" };
+const INDEX = { backEnd: "backEnd/src/main", admin: "front-admin/src", partner: "front-partner", front: "front", merchantWeb: "front-merchant-web/src" };
 const ALL_FILES = [];
 for (const k of Object.keys(INDEX)) walk(path.join(ROOT, INDEX[k]), ALL_FILES);
 const byBase = new Map();

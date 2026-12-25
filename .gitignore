@@ -9,6 +9,9 @@ front-partner/unpackage/
 # F-20.11 Step 4：本仓第一个 npm 工程（运营端 PC 控制台）的依赖与构建产物
 front-admin/node_modules/
 front-admin/dist/
+# P12-3 商家网页版控制台（front-merchant-web）依赖与构建产物
+front-merchant-web/node_modules/
+front-merchant-web/dist/
 front/.backup-20260926/
 .zcode/
 .claude/

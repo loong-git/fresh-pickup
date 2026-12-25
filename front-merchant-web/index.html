@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- P12-3 商家网页版：标题与现有各端可辨；主题键独立 merchant_web_theme，不跟随系统 -->
+    <script>try{var t=localStorage.getItem('merchant_web_theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+    <title>生鲜商家控制台</title>
+    <style>
+      /* P12-3 首屏背景兜底，消除首帧白闪 */
+      body {
+        background: #F5F7FA;
+      }
+      html.dark body {
+        background: #0A0A0B;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

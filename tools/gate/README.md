@@ -44,10 +44,10 @@
 **仍然不扫的一面必须说清**：origin **各历史点的树**（实测 159 个提交点里 138 个含锚、每点恒 29 行）不在门禁里现扫——那要对 170 个 rev 各跑一次全树 `git grep -F`，成本明显，且读数再多也不改变动作（同样只能 GitHub 侧处置）。它登记在 `docs/上线与二期要求清单.md` §6 与 `logs/scratch/pii-history-scan.txt`（只含哈希/计数/路径）。
 
 ### f27-gate.sh —— 纯注释批专用（「只许改注释、零行位移、面积受限」）
-判什么：改动面积（只许 `backEnd/src/main` + `backEnd/sql` + **三端全放**（`front`/`front-partner`/`front-admin`）+ `tools/gate`）、
+判什么：改动面积（只许 `backEnd/src/main` + `backEnd/sql` + **四端全放**（`front`/`front-partner`/`front-admin`/`front-merchant-web`）+ `tools/gate`）、
 非注释变更行必须 0、每文件 add == del、指针面可疑 = 0、DRIFT 总量只报数不判红（F-76 起，理由见下面基线那节）、
 .vue 用「模块模式」`node --check`、敏感串。
-`front/` 与 `front-admin/` 是 2026-10-20 用户授权纳进来的（原「契约 FC-5：这两处零字节」作废）。**纳进来不降低保护**：
+`front/` 与 `front-admin/` 是 2026-10-20 用户授权纳进来的（原「契约 FC-5：这两处零字节」作废）；`front-merchant-web/` 为 P12-3 商家网页版新工程同批纳入白名单。**纳进来不降低保护**：
 对它们的约束来自 §2 + §3，而不是来自"不许碰"；改交易语义的批本来就不该用 f27 验收（f27 只验纯注释）。
 怎么让它红：在任一被允许目录的 `.vue` 里加一行真代码（非注释）→ §2 + §3 红；
 放进**面积外**的目录（如 `scripts/`）→ §1 也红。⚠ 别再用「在 `front/` 里加代码 → §1 红」当自验姿势，那条已随 FC-5 作废。
@@ -68,7 +68,7 @@ f27 §2 的**退路**判据同步按扩展名分支——退路若比主路径�
 区间反序（REVERSED_RANGE）、目标文件名歧义（AMBIGUOUS/NOT_FOUND）。含三条修法：一条指针并列多号、
 **裸号回溯绑定**（BARE_ 前缀，`照 dishes.vue:187（data）/ :417` 这种号与名分离的形态）、
 **无扩展名类名指针**（CLASS_ 前缀，`MerchantDishServiceImpl:166` 这种不带 .java 的形态）。
-怎么让它红：在任一被扫描文件（`backEnd/src/main`、`backEnd/sql`、`front-admin/src`、`front-partner`、`front`）的注释里写
+怎么让它红：在任一被扫描文件（`backEnd/src/main`、`backEnd/sql`、`front-admin/src`、`front-partner`、`front`、`front-merchant-web/src`）的注释里写
 `ResponseUtil.java:2`（该文件第 2 行是空行）→ 报 SUSPECT_EMPTY；写 `ResponseUtil.java:9999` → 报 OUT_OF_RANGE。删掉即回绿。
 （F-48 这两条在 `logs/scratch69/pa/` 搭的**隔离最小树**里实测过，没碰真实源码：ROOTS 是相对 cwd 的，
 所以拿一个临时目录当「假仓库根」就能自验，不必污染工作区。）

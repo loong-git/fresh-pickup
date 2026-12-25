@@ -60,13 +60,14 @@ const STALE_RES = STALE_HEX.map((x) => ({
 const PAIRS = [
   { file: "front-partner/App.vue", light: ":root", dark: ":root.dark" },
   { file: "front-admin/src/App.vue", light: ":root", dark: "html.dark" },
+  { file: "front-merchant-web/src/App.vue", light: ":root", dark: "html.dark" },
 ];
 
 // hex 扫描面（契约 §B4：两移动端 + 运营端全部 .vue）
-const ROOTS = ["front", "front-partner", "front-admin/src"];
+const ROOTS = ["front", "front-partner", "front-admin/src", "front-merchant-web/src"];
 const SKIP_DIR = new Set(["node_modules", "unpackage", "dist", ".git", "static"]);
 // 三端 App.vue——「变量定义块」白名单只对它们生效（契约：白名单是变量定义块本身）
-const APP_VUES = new Set(["front/App.vue", "front-partner/App.vue", "front-admin/src/App.vue"]);
+const APP_VUES = new Set(["front/App.vue", "front-partner/App.vue", "front-admin/src/App.vue", "front-merchant-web/src/App.vue"]);
 
 // exts 缺省 [".vue"]＝既有 hex 残留扫描面（一字不变）；P11-17 过时禁值扫描传五扩展名复用同一遍历
 //（skip 目录与点开头目录——含 front/.backup-*——两口径天然同 rules，D2「全部跟踪文本文件」的

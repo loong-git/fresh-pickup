@@ -1,6 +1,6 @@
 // L-16 终验：找「非注释行里出现的、带具体时长的用户可见文案」——写死秒数冒充 429 恢复时机就是这类。
 const fs = require("fs"), path = require("path");
-const ROOTS = process.argv[2] ? [process.argv[2]] : ["front-partner", "front-admin/src", "front"];
+const ROOTS = process.argv[2] ? [process.argv[2]] : ["front-partner", "front-admin/src", "front", "front-merchant-web/src"];
 const SKIP = new Set(["node_modules", "unpackage", "dist", ".git", "target", "static"]);
 const files = [];
 for (const r of ROOTS) (function w(d) {

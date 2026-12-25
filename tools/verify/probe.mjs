@@ -11,7 +11,7 @@ import net from 'node:net';
 import http from 'node:http';
 
 const PORTS = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : [3001, 5173, 5174, 5175, 5177, 5178, 5179];
-const EXPECT = { '生鲜配送': 'C端', '生鲜商家端|商家登录': '商家端', '生鲜主理人端|主理人登录': '主理人端', '生鲜运营端': '运营端' };
+const EXPECT = { '生鲜配送': 'C端', '生鲜商家端|商家登录': '商家端', '生鲜主理人端|主理人登录': '主理人端', '生鲜运营端': '运营端', '生鲜商家控制台': '商家网页版' };
 
 function tcpProbe(port) {
   return new Promise((resolve) => {
