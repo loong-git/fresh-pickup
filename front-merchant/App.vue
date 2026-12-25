@@ -117,6 +117,11 @@ export default {
 	/* 滚动条美化变量（P10-4 A2，与运营端 P9-fix2 同构）：thumb 常态色 / hover 提亮色，全局规则块见 style 段末尾 */
 	--c-scroll-thumb: #D6D3CD;
 	--c-scroll-thumb-hover: #A8A29E;
+	/* P11-48 §3 登录页门厅渐变与点缀色（docs/十一期规划/P11-48-三端登录页重设计契约.md） */
+	--c-login-grad-0: #06201A;
+	--c-login-grad-1: #0B3D26;
+	--c-login-grad-2: #126B43;
+	--c-login-accent: #86D7AE;
 }
 :root.dark {
 	--c-bg: #0A0A0B;
@@ -145,6 +150,11 @@ export default {
 	/* 滚动条变量深色档（P10-4 A2） */
 	--c-scroll-thumb: #3F3F46;
 	--c-scroll-thumb-hover: #52525B;
+	/* P11-48 §3 登录页门厅渐变与点缀色深色档 */
+	--c-login-grad-0: #05070D;
+	--c-login-grad-1: #0E1B33;
+	--c-login-grad-2: #16305C;
+	--c-login-accent: #9DC0FB;
 }
 
 /* #ifndef H5 */
@@ -174,6 +184,11 @@ page {
 	--c-shadow: rgba(28, 25, 23, 0.06);
 	--c-warn-hair: #FFD591;
 	--c-danger-hair: #FECACA;
+	/* P11-48 §3 登录页门厅渐变与点缀色（小程序兜底块写浅色组，与 :root 同值） */
+	--c-login-grad-0: #06201A;
+	--c-login-grad-1: #0B3D26;
+	--c-login-grad-2: #126B43;
+	--c-login-accent: #86D7AE;
 }
 /* #endif */
 

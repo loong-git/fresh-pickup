@@ -1,93 +1,135 @@
 <template>
   <view class="login-page">
-    <!-- C11 返回：有页面栈回上一页；深链直达无栈时 reLaunch 回首页 -->
-    <view class="login-back" @click="onBack"><text class="login-back-icon">‹</text></view>
-    <!-- ==================== 1. 顶部品牌区 ==================== -->
-    <view class="brand-area">
-      <text class="brand-emoji">🛒</text>
-      <text class="brand-title">生鲜配送</text>
-      <text class="brand-sub">下单前请先登录</text>
+    <!-- ==================== 1. 品牌门厅（P11-48） ==================== -->
+    <view class="hero">
+      <!-- C11 返回：有页面栈回上一页；深链直达无栈时 reLaunch 回首页（P11-48 置于门厅左上与品牌行同行） -->
+      <view class="hero-top">
+        <view class="login-back" @click="onBack"><text class="login-back-icon">‹</text></view>
+        <view class="hero-brand">
+          <view class="hero-mark"><text class="hero-mark-text">鲜</text></view>
+          <text class="hero-name">生鲜配送</text>
+          <text class="hero-fresh">·鲜</text>
+          <text class="hero-pill">买菜</text>
+        </view>
+      </view>
+
+      <view class="hero-copy">
+        <view class="hero-eyebrow">
+          <view class="hero-eyebrow-bar"></view>
+          <text class="hero-eyebrow-text">生鲜配送</text>
+        </view>
+        <view class="hero-title">
+          <text class="hero-title-line">登录一下，</text>
+          <text class="hero-title-line">新鲜好菜送到自提点。</text>
+        </view>
+      </view>
+
+      <!-- 线稿插画「配送路线」：纯 CSS 装饰，不拦截点击（P11-48） -->
+      <view class="hero-art">
+        <view class="hero-ring hero-ring-1"></view>
+        <view class="hero-ring hero-ring-2"></view>
+        <view class="hero-ring hero-ring-3"></view>
+        <view class="hero-ring hero-ring-4"></view>
+        <view class="hero-route"><view class="hero-dot"></view></view>
+        <view class="hero-store"></view>
+        <view class="hero-end"></view>
+      </view>
     </view>
 
-    <!-- ==================== 0. 邀请横幅（F-01/F-05：链接带 invite 参数进入时展示；仅验证码登录提交时随请求携带） ==================== -->
-    <view class="invite-banner" v-if="inviteCode">
-      <text class="invite-banner-icon">🎁</text>
-      <view class="invite-banner-texts">
-        <text class="invite-banner-title">好友邀请你注册，去领券中心领新人见面礼</text>
-        <text class="invite-banner-sub">已携带邀请码 {{ inviteCode }}，注册后到「领券中心」领取</text>
+    <!-- ==================== 2. 表单区（P11-48） ==================== -->
+    <view class="sheet">
+      <!-- ==================== 0. 邀请横幅（F-01/F-05：链接带 invite 参数进入时展示；仅验证码登录提交时随请求携带） ==================== -->
+      <view class="invite-banner" v-if="inviteCode">
+        <view class="invite-banner-icon"><text class="invite-banner-icon-text">礼</text></view>
+        <view class="invite-banner-texts">
+          <text class="invite-banner-title">好友邀请你注册，去领券中心领新人见面礼</text>
+          <text class="invite-banner-sub">已携带邀请码 {{ inviteCode }}，注册后到「领券中心」领取</text>
+        </view>
       </view>
-    </view>
 
-    <!-- ==================== 2. tab 切换（红色下划线激活态） ==================== -->
-    <view class="tabs">
-      <view class="tab-item" @click="switchTab('sms')">
-        <text class="tab-text" :class="{ 'tab-text-active': activeTab === 'sms' }">验证码登录</text>
-        <view class="tab-underline" v-if="activeTab === 'sms'"></view>
+      <!-- ==================== 2. 分段页签（P11-48 替代下划线页签） ==================== -->
+      <view class="seg">
+        <view class="seg-item" :class="{ 'seg-item-active': activeTab === 'sms' }" @click="switchTab('sms')">
+          <text class="seg-text" :class="{ 'seg-text-active': activeTab === 'sms' }">验证码登录</text>
+        </view>
+        <view class="seg-item" :class="{ 'seg-item-active': activeTab === 'password' }" @click="switchTab('password')">
+          <text class="seg-text" :class="{ 'seg-text-active': activeTab === 'password' }">密码登录</text>
+        </view>
       </view>
-      <view class="tab-item" @click="switchTab('password')">
-        <text class="tab-text" :class="{ 'tab-text-active': activeTab === 'password' }">密码登录</text>
-        <view class="tab-underline" v-if="activeTab === 'password'"></view>
-      </view>
-    </view>
 
-    <!-- ==================== 3. 验证码登录表单 ==================== -->
-    <view class="login-form" v-if="activeTab === 'sms'">
-      <view class="input-capsule">
-        <input
-          class="capsule-input"
-          v-model="smsPhone"
-          type="number"
-          maxlength="11"
-          placeholder="请输入手机号码"
-          placeholder-style="color:var(--c-text-3);"
-        />
+      <!-- ==================== 3. 验证码登录表单 ==================== -->
+      <view class="login-form" v-if="activeTab === 'sms'">
+        <view class="field-group">
+          <text class="field-label">手机号</text>
+          <view class="field">
+            <input
+              class="field-input"
+              v-model="smsPhone"
+              type="number"
+              maxlength="11"
+              placeholder="请输入手机号码"
+              placeholder-style="color:var(--c-text-3);"
+            />
+          </view>
+        </view>
+        <view class="field-group">
+          <text class="field-label">验证码</text>
+          <view class="field-row">
+            <view class="field field-flex">
+              <input
+                class="field-input"
+                v-model="smsCode"
+                type="number"
+                maxlength="6"
+                placeholder="请输入验证码"
+                placeholder-style="color:var(--c-text-3);"
+              />
+            </view>
+            <button
+              class="btn-send"
+              :class="{ 'btn-send-disabled': codeSending || smsCountdown > 0 }"
+              :disabled="codeSending || smsCountdown > 0"
+              @click="sendSmsCode"
+            ><text>{{ codeSending ? '发送中…' : (smsCountdown > 0 ? smsCountdown + 's后重发' : '获取验证码') }}</text></button>
+          </view>
+        </view>
+        <text class="dev-hint" v-if="devHint">开发环境验证码固定为 123456</text>
+        <button class="btn-main" :class="{ 'btn-main-disabled': smsLogging }" :disabled="smsLogging" @click="loginBySms"><text>{{ smsLogging ? '登录中…' : '登录' }}</text></button>
+        <text class="form-hint form-hint-loose">未注册手机号验证通过后将自动注册</text>
       </view>
-      <view class="input-capsule">
-        <input
-          class="capsule-input"
-          v-model="smsCode"
-          type="number"
-          maxlength="6"
-          placeholder="请输入验证码"
-          placeholder-style="color:var(--c-text-3);"
-        />
-        <button
-          class="btn-send-code"
-          :class="{ 'btn-send-disabled': codeSending || smsCountdown > 0 }"
-          :disabled="codeSending || smsCountdown > 0"
-          @click="sendSmsCode"
-        ><text>{{ codeSending ? '发送中…' : (smsCountdown > 0 ? smsCountdown + 's后重发' : '获取验证码') }}</text></button>
-      </view>
-      <text class="form-hint">开发环境验证码固定为 123456</text>
-      <button class="btn-main" :class="{ 'btn-main-disabled': smsLogging }" :disabled="smsLogging" @click="loginBySms"><text>{{ smsLogging ? '登录中…' : '登录' }}</text></button>
-      <text class="form-hint form-hint-loose">未注册手机号验证通过后将自动注册</text>
-    </view>
 
-    <!-- ==================== 4. 密码登录表单 ==================== -->
-    <view class="login-form" v-else>
-      <view class="input-capsule">
-        <input
-          class="capsule-input"
-          v-model="pwdPhone"
-          type="number"
-          maxlength="11"
-          placeholder="请输入手机号码"
-          placeholder-style="color:var(--c-text-3);"
-        />
+      <!-- ==================== 4. 密码登录表单 ==================== -->
+      <view class="login-form" v-else>
+        <view class="field-group">
+          <text class="field-label">手机号</text>
+          <view class="field">
+            <input
+              class="field-input"
+              v-model="pwdPhone"
+              type="number"
+              maxlength="11"
+              placeholder="请输入手机号码"
+              placeholder-style="color:var(--c-text-3);"
+            />
+          </view>
+        </view>
+        <view class="field-group">
+          <text class="field-label">密码</text>
+          <view class="field">
+            <input
+              class="field-input"
+              v-model="pwdPassword"
+              :password="true"
+              maxlength="20"
+              placeholder="请输入密码（6-20位）"
+              placeholder-style="color:var(--c-text-3);"
+            />
+          </view>
+        </view>
+        <button class="btn-main" :class="{ 'btn-main-disabled': pwdLogging }" :disabled="pwdLogging" @click="loginWithPassword"><text>{{ pwdLogging ? '登录中…' : '登录' }}</text></button>
+        <text class="form-hint form-hint-loose">还没有密码？先用验证码登录，之后到「我的 → 账号安全」设置</text>
+        <text class="form-hint">忘记密码？登录后到「我的 → 账号安全」重新设置</text>
       </view>
-      <view class="input-capsule">
-        <input
-          class="capsule-input"
-          v-model="pwdPassword"
-          :password="true"
-          maxlength="20"
-          placeholder="请输入密码（6-20位）"
-          placeholder-style="color:var(--c-text-3);"
-        />
-      </view>
-      <button class="btn-main" :class="{ 'btn-main-disabled': pwdLogging }" :disabled="pwdLogging" @click="loginWithPassword"><text>{{ pwdLogging ? '登录中…' : '登录' }}</text></button>
-      <text class="form-hint form-hint-loose">还没有密码？先用验证码登录，之后到「我的 → 账号安全」设置</text>
-      <text class="form-hint">忘记密码？登录后到「我的 → 账号安全」重新设置</text>
     </view>
   </view>
 </template>
@@ -117,7 +159,8 @@ export default {
       pwdLogging: false,
       // C20：本次登录是否成功（成功路径不清 openCheckout；取消/返回时在 onUnload 清掉标志）。
       // 下划线开头在 Vue2 里不会被代理成响应式，无需参与渲染
-      _loginOk: false
+      _loginOk: false,
+      devHint: process.env.NODE_ENV !== 'production' // P11-48：开发环境验证码提示仅非生产环境展示
     }
   },
   onLoad(options) {
@@ -297,102 +340,492 @@ export default {
 </script>
 
 <style scoped>
-/* 多多买菜风格：白底 + 品牌绿 var(--c-primary) + 圆角胶囊输入框 */
+/* P11-48 三端登录页重设计（C 端）：深红渐变门厅 + var(--c-card) 表单区 + 主色 var(--c-primary) */
 .login-page {
   position: relative;
   min-height: 100vh;
-  background-color: #FFFFFF;
+  background-color: var(--c-bg);
   box-sizing: border-box;
-  padding: 0 56rpx 60rpx;
+  padding: 0 0 60rpx;
 }
 
-/* C11 返回控件：custom 导航下自绘；min-width/height 撑到 64rpx 保证点击区，品牌区 padding-top 140rpx 已让开不遮挡 */
-.login-back {
-  position: absolute; top: 24rpx; left: 24rpx;
-  display: flex; align-items: center; justify-content: center;
-  min-width: 64rpx; min-height: 64rpx;
-  padding: 12rpx 20rpx;
-  box-sizing: border-box;
-  z-index: 10;
-}
-.login-back-icon { font-size: 44rpx; color: var(--c-text); line-height: 1; }
-
-/* ==================== 1. 顶部品牌区 ==================== */
-.brand-area {
-  display: flex; flex-direction: column; align-items: center;
-  padding-top: 140rpx;
-}
-.brand-emoji { font-size: 108rpx; line-height: 1; }
-.brand-title { margin-top: 24rpx; font-size: 44rpx; font-weight: 700; color: var(--c-text); line-height: 1; }
-.brand-sub { margin-top: 18rpx; font-size: 26rpx; color: var(--c-text-3); line-height: 1; }
-
-/* ==================== 0. 邀请横幅（橙红渐变卡，缩品牌区留白避免页面过高） ==================== */
-.invite-banner {
-  display: flex; align-items: center; gap: 20rpx;
-  margin-top: -56rpx;
-  background: linear-gradient(90deg, var(--c-warn-bright), var(--c-warn));
-  border-radius: 24rpx;
-  padding: 24rpx 28rpx;
-}
-.invite-banner-icon { flex-shrink: 0; font-size: 52rpx; line-height: 1; }
-.invite-banner-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
-.invite-banner-title { font-size: 28rpx; font-weight: 700; color: #FFFFFF; line-height: 1.3; }
-.invite-banner-sub { font-size: 22rpx; color: rgba(255, 255, 255, 0.92); line-height: 1.3; }
-
-/* ==================== 2. tab 切换（品牌绿下划线激活态） ==================== */
-.tabs {
-  display: flex; justify-content: center; gap: 96rpx;
-  margin-top: 72rpx;
-}
-.tab-item {
+/* ==================== 1. 品牌门厅（P11-48 §1-①） ==================== */
+/* P11-48 验收修订：门厅 560rpx 是圆环「配送路线」插画与标题文字不相交的下限（400rpx 时大环压字），改前实测间隙为负 */
+.hero {
   position: relative;
-  display: flex; flex-direction: column; align-items: center;
-  min-width: 160rpx; padding-bottom: 18rpx;
+  overflow: hidden;
+  height: 560rpx;
+  padding: 88rpx 40rpx 0;
+  padding-top: calc(var(--status-bar-height) + 24rpx);
+  box-sizing: border-box;
+  background: linear-gradient(160deg, var(--c-login-grad-0) 0%, var(--c-login-grad-1) 55%, var(--c-login-grad-2) 100%);
 }
-.tab-text { font-size: 30rpx; color: var(--c-text-2); line-height: 1; }
-.tab-text-active { color: var(--c-primary); font-weight: 700; }
-.tab-underline {
-  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
-  width: 48rpx; height: 6rpx; border-radius: 6rpx;
-  background-color: var(--c-primary);
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.10) 1px, transparent 1.2px);
+  background-size: 24rpx 24rpx;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hero-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+}
+/* C11 返回控件：custom 导航下自绘；P11-48 改为 64rpx 圆形玻璃钮，位于品牌行左侧 24rpx */
+.login-back {
+  width: 64rpx;
+  height: 64rpx;
+  margin-right: 24rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1rpx solid rgba(255, 255, 255, 0.28);
+  box-sizing: border-box;
+}
+.login-back-icon {
+  font-size: 44rpx;
+  color: #FFFFFF;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+.hero-brand {
+  display: flex;
+  align-items: center;
+}
+.hero-mark {
+  width: 72rpx;
+  height: 72rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20rpx;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1rpx solid rgba(255, 255, 255, 0.28);
+  box-sizing: border-box;
+}
+.hero-mark-text {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1;
+}
+.hero-name {
+  margin-left: 16rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.2;
+}
+.hero-fresh {
+  margin-left: 4rpx;
+  font-size: 26rpx;
+  font-weight: 800;
+  color: var(--c-login-accent);
+  line-height: 1.2;
+}
+.hero-pill {
+  margin-left: 14rpx;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1rpx solid rgba(255, 255, 255, 0.30);
+  font-size: 22rpx;
+  color: #FFFFFF;
+  line-height: 1.4;
+}
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: 64rpx;
+  max-width: 78%;
+}
+.hero-eyebrow {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14rpx;
+}
+.hero-eyebrow-bar {
+  width: 32rpx;
+  height: 3rpx;
+  border-radius: 2rpx;
+  background-color: var(--c-login-accent);
+  margin-right: 12rpx;
+  flex-shrink: 0;
+}
+.hero-eyebrow-text {
+  font-size: 22rpx;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.62);
+  line-height: 1.3;
+}
+.hero-title {
+  display: flex;
+  flex-direction: column;
+}
+.hero-title-line {
+  display: block;
+  font-size: 44rpx;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: #FFFFFF;
 }
 
-/* ==================== 3/4. 登录表单（圆角胶囊输入框） ==================== */
-.login-form { margin-top: 56rpx; }
-.input-capsule {
-  display: flex; align-items: center;
-  height: 92rpx; margin-bottom: 24rpx;
-  background-color: var(--c-fill); border-radius: 999rpx;
-  padding: 0 12rpx 0 36rpx; box-sizing: border-box;
+/* 线稿插画「配送路线」：同心圆环 + 门店标记 + 虚线斜向路线 + 流动小点 + 终点标记（P11-48） */
+.hero-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 400rpx;
+  height: 300rpx;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
 }
-.capsule-input {
-  flex: 1; min-width: 0;
-  height: 92rpx; line-height: 92rpx;
-  font-size: 30rpx; color: var(--c-text);
+.hero-ring {
+  position: absolute;
+  border-radius: 50%;
+  box-sizing: border-box;
 }
-.btn-send-code {
-  flex-shrink: 0; margin: 0; padding: 0 28rpx;
-  height: 68rpx; line-height: 68rpx;
-  background-color: var(--c-primary); color: #FFFFFF;
-  font-size: 24rpx; font-weight: 600;
-  border: none; border-radius: 999rpx;
+.hero-ring-1 {
+  left: 30rpx;
+  top: 214rpx;
+  width: 100rpx;
+  height: 100rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.50);
 }
-.btn-send-code.btn-send-disabled { background-color: var(--c-disabled); color: rgba(255, 255, 255, 0.9); }
+.hero-ring-2 {
+  left: -15rpx;
+  top: 169rpx;
+  width: 190rpx;
+  height: 190rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.36);
+}
+.hero-ring-3 {
+  left: -60rpx;
+  top: 124rpx;
+  width: 280rpx;
+  height: 280rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.24);
+}
+.hero-ring-4 {
+  left: -105rpx;
+  top: 79rpx;
+  width: 370rpx;
+  height: 370rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.13);
+}
+.hero-route {
+  position: absolute;
+  left: 80rpx;
+  top: 263rpx;
+  width: 260rpx;
+  height: 0;
+  border-top: 3rpx dashed rgba(255, 255, 255, 0.60);
+  transform: rotate(-34deg);
+  transform-origin: 0 50%;
+  z-index: 1;
+}
+.hero-dot {
+  position: absolute;
+  left: 0;
+  top: -6rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  opacity: 0.9;
+  animation: hero-travel 5s linear infinite;
+}
+.hero-store {
+  position: absolute;
+  left: 58rpx;
+  top: 242rpx;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 12rpx;
+  border: 3rpx solid rgba(255, 255, 255, 0.88);
+  box-sizing: border-box;
+  z-index: 2;
+}
+.hero-store::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10rpx;
+  height: 10rpx;
+  margin: -5rpx 0 0 -5rpx;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+}
+.hero-end {
+  position: absolute;
+  left: 276rpx;
+  top: 99rpx;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  border: 3rpx solid rgba(255, 255, 255, 0.92);
+  box-sizing: border-box;
+  z-index: 2;
+}
+.hero-end::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10rpx;
+  height: 10rpx;
+  margin: -5rpx 0 0 -5rpx;
+  border-radius: 50%;
+  background-color: var(--c-login-accent);
+}
+@keyframes hero-travel {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(250rpx);
+    opacity: 0;
+  }
+}
+
+/* ==================== 2. 表单区卡片（P11-48 §1-②） ==================== */
+.sheet {
+  position: relative;
+  z-index: 3;
+  margin: -72rpx 24rpx 0;
+  padding: 40rpx 32rpx 48rpx;
+  background-color: var(--c-card);
+  border-radius: 32rpx;
+  border: 1rpx solid var(--c-border);
+  box-shadow: 0 8rpx 24rpx var(--c-shadow);
+  animation: sheet-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(16rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==================== 0. 邀请横幅（P11-48 暖色卡 + 白色半透明「礼」方块） ==================== */
+.invite-banner {
+  display: flex;
+  align-items: center;
+  margin: 0 0 32rpx;
+  background: linear-gradient(90deg, var(--c-warn-bright), var(--c-warn));
+  border-radius: 20rpx;
+  padding: 24rpx;
+}
+.invite-banner-icon {
+  flex-shrink: 0;
+  width: 56rpx;
+  height: 56rpx;
+  margin-right: 20rpx;
+  border-radius: 14rpx;
+  background-color: rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.invite-banner-icon-text {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1;
+}
+.invite-banner-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.invite-banner-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.3;
+}
+.invite-banner-sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.3;
+}
+
+/* ==================== 2. 分段页签（P11-48） ==================== */
+.seg {
+  display: flex;
+  background-color: var(--c-fill);
+  border-radius: 999rpx;
+  padding: 6rpx;
+}
+.seg-item {
+  flex: 1;
+  height: 68rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+}
+.seg-item-active {
+  background-color: var(--c-card);
+  box-shadow: 0 2rpx 8rpx var(--c-shadow);
+}
+.seg-text {
+  font-size: 28rpx;
+  color: var(--c-text-3);
+}
+.seg-text-active {
+  color: var(--c-text);
+  font-weight: 700;
+}
+
+/* ==================== 3/4. 登录表单（P11-48：标签在上 + 方圆角输入框） ==================== */
+.login-form {
+  margin-top: 32rpx;
+}
+.field-group + .field-group {
+  margin-top: 24rpx;
+}
+.field-label {
+  display: block;
+  margin-bottom: 12rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+.field-row {
+  display: flex;
+  align-items: center;
+}
+.field {
+  display: flex;
+  align-items: center;
+  height: 88rpx;
+  border-radius: 20rpx;
+  background-color: var(--c-fill);
+  border: 1rpx solid var(--c-border);
+  padding: 0 24rpx;
+  box-sizing: border-box;
+}
+.field-flex {
+  flex: 1;
+  min-width: 0;
+}
+.field-input {
+  flex: 1;
+  min-width: 0;
+  height: 88rpx;
+  line-height: 88rpx;
+  font-size: 30rpx;
+  color: var(--c-text);
+}
+.btn-send {
+  flex-shrink: 0;
+  margin: 0 0 0 16rpx;
+  padding: 0 28rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--c-primary-soft);
+  color: var(--c-primary);
+  font-size: 24rpx;
+  font-weight: 600;
+  border: none;
+  border-radius: 999rpx;
+  box-sizing: border-box;
+}
+.btn-send.btn-send-disabled {
+  background-color: var(--c-fill);
+  color: var(--c-text-3);
+}
+.dev-hint {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  color: var(--c-text-3);
+  line-height: 1.6;
+  text-align: left;
+}
 .form-hint {
   display: block;
-  margin: 0 24rpx;
-  font-size: 22rpx; color: var(--c-text-3); line-height: 1.5;
+  margin: 0;
+  font-size: 22rpx;
+  color: var(--c-text-3);
+  line-height: 1.7;
+  text-align: left;
 }
-/* 密码 tab 的提示位于登录按钮下方，与上方拉开间距 */
-.form-hint-loose { margin-top: 24rpx; }
+/* 密码 tab 首行提示及验证码 tab 说明位于登录按钮下方，与上方拉开间距 */
+.form-hint-loose {
+  margin-top: 24rpx;
+}
 /* uni-button 默认圆角与 line-height 必须显式覆盖（本项目前科坑） */
 .btn-main {
-  width: 100%; height: 88rpx; line-height: 88rpx;
-  margin-top: 40rpx; padding: 0;
-  background-color: var(--c-primary); color: #FFFFFF;
-  font-size: 32rpx; font-weight: 700;
-  border: none; border-radius: 999rpx;
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  margin-top: 40rpx;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--c-primary);
+  color: #FFFFFF;
+  font-size: 32rpx;
+  font-weight: 700;
+  border: none;
+  border-radius: 20rpx;
+  box-sizing: border-box;
 }
 /* 提交飞行中禁用态：置灰提示"登录中…"，防重复提交（对照首页 .btn-confirm-disabled） */
-.btn-main.btn-main-disabled { background-color: var(--c-primary-disabled); color: rgba(255, 255, 255, 0.9); }
+.btn-main.btn-main-disabled {
+  background-color: var(--c-primary-disabled);
+  color: #FFFFFF;
+}
+
+/* P11-48 §2 尊重减弱动态效果偏好（小程序忽略） */
+@media (prefers-reduced-motion: reduce) {
+  .hero-dot {
+    animation: none;
+    opacity: 0;
+  }
+  .sheet {
+    animation: none;
+  }
+}
+
+/* P11-48 §4 宽屏限宽居中不破相（小程序忽略） */
+@media (min-width: 768px) {
+  .login-page {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}
 </style>

@@ -118,7 +118,50 @@ export default {
 	--c-scroll-thumb-hover: #A8ABB2;
 	/* C7 促销渐变第二端点 */
 	--c-warn-bright: #D97706;
+	/* P11-48 登录页门厅渐变与点缀色（docs/十一期规划/P11-48-三端登录页重设计契约.md §3） */
+	--c-login-grad-0: #8E1414;
+	--c-login-grad-1: #B91C1C;
+	--c-login-grad-2: #DC2626;
+	--c-login-accent: #FFC9C4;
 }
+
+/* #ifndef H5 */
+/* P11-48 §6 小程序端兜底：:root 在 wxss 不生效，给 page 根声明同一套浅色组（含新增 4 枚），
+   保证小程序端页面里的 var(--c-*) 引用正常取值；H5 构建排除本块 */
+page {
+	--c-bg: #F7F6F3;
+	--c-card: #FFFFFF;
+	--c-topbar: #E1251B;
+	--c-border: #E7E5E0;
+	--c-text: #1C1917;
+	--c-text-2: #57534E;
+	--c-text-3: #746F69;
+	--c-primary: #E1251B;
+	--c-primary-soft: #FDECEA;
+	--c-primary-hair: #F5C6C2;
+	--c-primary-disabled: #F2A9A4;
+	--c-ok: #0F7B4A;
+	--c-warn: #B45309;
+	--c-warn-soft: #FFF7E6;
+	--c-danger: #C81E1E;
+	--c-danger-soft: #FEF2F2;
+	--c-text-4: #BBBBBB;
+	--c-fill: #F5F5F5;
+	--c-disabled: #CCCCCC;
+	--c-gold: #B45309;
+	--c-gold-hair: #FAECD8;
+	--c-shadow: rgba(28, 25, 23, 0.06);
+	--c-warn-hair: #FFD591;
+	--c-danger-hair: #FECACA;
+	--c-scroll-thumb: #CDD0D6;
+	--c-scroll-thumb-hover: #A8ABB2;
+	--c-warn-bright: #D97706;
+	--c-login-grad-0: #8E1414;
+	--c-login-grad-1: #B91C1C;
+	--c-login-grad-2: #DC2626;
+	--c-login-accent: #FFC9C4;
+}
+/* #endif */
 
 /* 全局样式 */
 page {
