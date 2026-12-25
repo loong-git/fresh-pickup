@@ -98,6 +98,40 @@
             <span class="entry-open">进入备货单</span>
             <span v-if="todayStockBadge > 0" class="entry-badge">{{ todayStockBadge > 99 ? '99+' : todayStockBadge }}</span>
           </button>
+          <!-- P12-3 第四批：数据看板与营销参与态接通（可点入口），剩余两张占位 -->
+          <button
+            type="button"
+            class="entry-item entry-item-live"
+            title="进入数据看板"
+            @click="goDashboard"
+          >
+            <span class="entry-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </span>
+            <span class="entry-name">数据看板</span>
+            <span class="entry-desc">销量 / 取消</span>
+            <span class="entry-open">进入数据看板</span>
+          </button>
+          <button
+            type="button"
+            class="entry-item entry-item-live"
+            title="进入营销参与态"
+            @click="goMarketing"
+          >
+            <span class="entry-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+              </svg>
+            </span>
+            <span class="entry-name">营销参与态</span>
+            <span class="entry-desc">秒杀 / 免费领</span>
+            <span class="entry-open">进入营销参与态</span>
+          </button>
           <button
             v-for="entry in disabledEntries"
             :key="entry.key"
@@ -108,11 +142,6 @@
           >
             <span class="entry-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <line v-if="entry.key === 'dashboard'" x1="18" y1="20" x2="18" y2="10"></line>
-                <line v-if="entry.key === 'dashboard'" x1="12" y1="20" x2="12" y2="4"></line>
-                <line v-if="entry.key === 'dashboard'" x1="6" y1="20" x2="6" y2="14"></line>
-                <polyline v-if="entry.key === 'marketing'" points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-                <polyline v-if="entry.key === 'marketing'" points="17 6 23 6 23 12"></polyline>
                 <rect v-if="entry.key === 'settlement'" x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
                 <line v-if="entry.key === 'settlement'" x1="1" y1="10" x2="23" y2="10"></line>
                 <path v-if="entry.key === 'review'" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -144,6 +173,13 @@ const goDishes = () => {
 // P12-3 第三批：工作台「备货单」入口点进备货单页
 const goPickupPlan = () => {
   router.push('/pickup-plan')
+}
+// P12-3 第四批：工作台「数据看板」「营销参与态」入口
+const goDashboard = () => {
+  router.push('/dashboard')
+}
+const goMarketing = () => {
+  router.push('/marketing')
 }
 
 const viewState = ref('loading')
@@ -184,10 +220,8 @@ const auditText = computed(() => {
 })
 const auditTagType = computed(() => (auditStatus.value === 'approved' ? 'success' : auditStatus.value === 'rejected' ? 'danger' : 'warning'))
 
-// P12-3 第三批：备货单已接通为可点入口，占位仅剩四张
+// P12-3 第四批：看板与营销已接通，占位仅剩两张
 const disabledEntries = computed(() => [
-  { key: 'dashboard', title: '数据看板', desc: '销量 / 取消', badge: 0 },
-  { key: 'marketing', title: '营销参与态', desc: '秒杀 / 免费领', badge: 0 },
   { key: 'settlement', title: '结算账单', desc: '账期 / 对账', badge: 0 },
   { key: 'review', title: '评价管理', desc: '查看 / 回复评价', badge: pendingReplyCount.value }
 ])

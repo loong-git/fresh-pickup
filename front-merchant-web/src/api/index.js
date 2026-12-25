@@ -256,6 +256,18 @@ export function getMerchantStat(query) {
 }
 
 /**
+ * P12-3 第四批 营销参与态：GET /api/merchant/marketing（无参数，只读）
+ * 出参 {seckill:{count,items},freeClaim:{count,items}}；count 是真总数、items 上限 20（非分页）。
+ * 本期无报名口，本层不提供任何写通道。
+ */
+export function getMerchantMarketing() {
+  return request({
+    url: '/api/merchant/marketing',
+    method: 'GET'
+  })
+}
+
+/**
  * 备货单聚合：GET /api/merchant/pickup-plan?date=&storeId=
  * 工作台徽标用 date=今天（缺省时后端按明天兜底）
  */

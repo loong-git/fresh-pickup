@@ -55,6 +55,26 @@
           </span>
           <span class="side-label">供货明细</span>
         </router-link>
+        <!-- P12-3 第四批：数据看板（只读）与营销参与态（只读，无报名口） -->
+        <router-link to="/dashboard" class="nav-link" :class="{ active: isActive('/dashboard') }">
+          <span class="side-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </span>
+          <span class="side-label">数据看板</span>
+        </router-link>
+        <router-link to="/marketing" class="nav-link" :class="{ active: isActive('/marketing') }">
+          <span class="side-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+              <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+          </span>
+          <span class="side-label">营销参与态</span>
+        </router-link>
       </nav>
       <div class="side-user">
         <div class="side-avatar">鲜</div>
@@ -102,7 +122,7 @@
 </template>
 
 <script setup>
-// P12-3 商家网页版外壳：侧栏（工作台 + 商品管理 + 备货单 + 供货明细）+ 顶栏（主题切换 + 商家端标签）+ 路由出口
+// P12-3 商家网页版外壳：侧栏（工作台 + 商品管理 + 备货单 + 供货明细 + 数据看板 + 营销参与态）+ 顶栏（主题切换 + 商家端标签）+ 路由出口
 // 403 全局出口照 front-admin：只提示换账号，不清 token 不自动跳登录
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'

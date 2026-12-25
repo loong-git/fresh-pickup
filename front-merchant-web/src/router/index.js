@@ -49,6 +49,19 @@ const routes = [
     component: () => import('../views/PlanOrders.vue'),
     meta: { requiresAuth: true }
   },
+  // P12-3 第四批：数据看板（只读）与营销参与态（只读，无报名口）
+  {
+    path: '/dashboard',
+    name: 'dashboard',
+    component: () => import('../views/Dashboard.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/marketing',
+    name: 'marketing',
+    component: () => import('../views/Marketing.vue'),
+    meta: { requiresAuth: true }
+  },
   // 未知路径统一回工作台（登录守卫会拦未登录用户）
   { path: '/:pathMatch(.*)*', redirect: '/workspace' }
 ]
