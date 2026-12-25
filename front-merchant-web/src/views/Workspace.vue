@@ -4,7 +4,7 @@
       <h2 class="page-title">工作台</h2>
       <el-tag type="info" effect="plain" size="small">本页只读</el-tag>
     </div>
-    <p class="page-note">商家经营首页。今日数据与入口卡片只读展示，其余业务模块后续开放。</p>
+    <p class="page-note">商家经营首页。今日数据只读展示，入口卡片可点进入各业务模块。</p>
 
     <!-- P12-3 工作台四态：loading / ready / forbidden / error -->
     <div v-if="viewState === 'loading'" class="state-box">
@@ -57,11 +57,11 @@
         <div v-if="todayStatTime" class="kpi-time">拉取于 {{ todayStatTime }}</div>
       </div>
 
-      <!-- P12-3 入口卡片：商品管理、备货单已启用，其余四张本批禁用态占位 -->
+      <!-- P12-3 入口卡片：全部业务模块已启用（第五批结算账单 + 评价管理接通，占位清空） -->
       <div class="card entry-card">
         <div class="entry-card-title">业务入口</div>
         <div class="entry-grid">
-          <!-- 商品管理：可点入口（P12-3 第二批接通），其余四张 disabled 占位 -->
+          <!-- 商品管理：可点入口（P12-3 第二批接通） -->
           <button
             type="button"
             class="entry-item entry-item-live"
@@ -98,7 +98,7 @@
             <span class="entry-open">进入备货单</span>
             <span v-if="todayStockBadge > 0" class="entry-badge">{{ todayStockBadge > 99 ? '99+' : todayStockBadge }}</span>
           </button>
-          <!-- P12-3 第四批：数据看板与营销参与态接通（可点入口），剩余两张占位 -->
+          <!-- P12-3 第四批：数据看板与营销参与态接通（可点入口） -->
           <button
             type="button"
             class="entry-item entry-item-live"
@@ -132,25 +132,38 @@
             <span class="entry-desc">秒杀 / 免费领</span>
             <span class="entry-open">进入营销参与态</span>
           </button>
+          <!-- P12-3 第五批：结算账单与评价管理接通（可点入口），占位卡片清空 -->
           <button
-            v-for="entry in disabledEntries"
-            :key="entry.key"
             type="button"
-            class="entry-item"
-            disabled
-            :title="entry.title + '（后续开放）'"
+            class="entry-item entry-item-live"
+            title="进入结算账单"
+            @click="goSettlements"
           >
             <span class="entry-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <rect v-if="entry.key === 'settlement'" x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                <line v-if="entry.key === 'settlement'" x1="1" y1="10" x2="23" y2="10"></line>
-                <path v-if="entry.key === 'review'" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                <line x1="1" y1="10" x2="23" y2="10"></line>
               </svg>
             </span>
-            <span class="entry-name">{{ entry.title }}</span>
-            <span class="entry-desc">{{ entry.desc }}</span>
-            <span class="entry-soon">后续开放</span>
-            <span v-if="entry.badge > 0" class="entry-badge">{{ entry.badge > 99 ? '99+' : entry.badge }}</span>
+            <span class="entry-name">结算账单</span>
+            <span class="entry-desc">账期 / 对账</span>
+            <span class="entry-open">进入结算账单</span>
+          </button>
+          <button
+            type="button"
+            class="entry-item entry-item-live"
+            title="进入评价管理"
+            @click="goReviews"
+          >
+            <span class="entry-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </span>
+            <span class="entry-name">评价管理</span>
+            <span class="entry-desc">查看 / 回复评价</span>
+            <span class="entry-open">进入评价管理</span>
+            <span v-if="pendingReplyCount > 0" class="entry-badge">{{ pendingReplyCount > 99 ? '99+' : pendingReplyCount }}</span>
           </button>
         </div>
       </div>
@@ -159,7 +172,7 @@
 </template>
 
 <script setup>
-// P12-3 商家网页版工作台首页（最小闭环）：商家资料 + 今日 KPI 三格 + 待办徽标 + 后续模块占位
+// P12-3 商家网页版工作台首页：商家资料 + 今日 KPI 三格 + 待办徽标 + 八个业务入口卡片（第五批起无占位）
 // 每路失败各自静默（徽标失败不显、KPI 失败整卡不显），不挡工作台不弹错
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -180,6 +193,13 @@ const goDashboard = () => {
 }
 const goMarketing = () => {
   router.push('/marketing')
+}
+// P12-3 第五批：工作台「结算账单」「评价管理」入口
+const goSettlements = () => {
+  router.push('/settlements')
+}
+const goReviews = () => {
+  router.push('/reviews')
 }
 
 const viewState = ref('loading')
@@ -219,12 +239,6 @@ const auditText = computed(() => {
   return s ? '未知状态：' + s : '资质状态未返回'
 })
 const auditTagType = computed(() => (auditStatus.value === 'approved' ? 'success' : auditStatus.value === 'rejected' ? 'danger' : 'warning'))
-
-// P12-3 第四批：看板与营销已接通，占位仅剩两张
-const disabledEntries = computed(() => [
-  { key: 'settlement', title: '结算账单', desc: '账期 / 对账', badge: 0 },
-  { key: 'review', title: '评价管理', desc: '查看 / 回复评价', badge: pendingReplyCount.value }
-])
 
 function textOf(v) {
   if (v === null || v === undefined || v === '') return '--'
@@ -460,11 +474,6 @@ onMounted(() => {
   margin-top: 2px;
   font-size: 11px;
   color: var(--el-color-primary);
-}
-.entry-soon {
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--el-text-color-placeholder);
 }
 .entry-badge {
   position: absolute;

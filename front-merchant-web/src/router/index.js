@@ -62,6 +62,19 @@ const routes = [
     component: () => import('../views/Marketing.vue'),
     meta: { requiresAuth: true }
   },
+  // P12-3 第五批：结算账单（只读）与评价管理（含回复）
+  {
+    path: '/settlements',
+    name: 'settlements',
+    component: () => import('../views/Settlements.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/reviews',
+    name: 'reviews',
+    component: () => import('../views/Reviews.vue'),
+    meta: { requiresAuth: true }
+  },
   // 未知路径统一回工作台（登录守卫会拦未登录用户）
   { path: '/:pathMatch(.*)*', redirect: '/workspace' }
 ]

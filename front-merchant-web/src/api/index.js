@@ -578,3 +578,52 @@ export function uploadMerchantImage(file) {
       })
   })
 }
+
+// ==================== P12-3 第五批：结算账单（只读）与评价管理（回复） ====================
+
+/**
+ * 结算单分页列表：GET /api/merchant/settlements?pageNum=&pageSize=
+ * 出参 data: {depositAccount, list, total, pageNum, pageSize}；后端越界 400 不夹取。
+ */
+export function getMerchantSettlements(query) {
+  const src = query && typeof query === 'object' ? query : {}
+  const params = {}
+  if (src.pageNum !== undefined && src.pageNum !== null && src.pageNum !== '') params.pageNum = Number(src.pageNum)
+  if (src.pageSize !== undefined && src.pageSize !== null && src.pageSize !== '') params.pageSize = Number(src.pageSize)
+  return request({ url: withQuery('/api/merchant/settlements', params), method: 'GET' })
+}
+
+/**
+ * 结算单挂锚明细：GET /api/merchant/settlements/{id}/items
+ * 出参 data 为数组；他商家或不存在的账单同为 404「账单不存在」。
+ */
+export function getMerchantSettlementItems(id) {
+  return request({
+    url: '/api/merchant/settlements/' + encodeURIComponent(id) + '/items',
+    method: 'GET'
+  })
+}
+
+/**
+ * 商家评价分页列表：GET /api/merchant/reviews?page=&size=
+ * 出参 data: {list, page, size, total, hasMore}；page/size 越界 400 不夹取。
+ */
+export function getMerchantReviews(query) {
+  const src = query && typeof query === 'object' ? query : {}
+  const params = {}
+  if (src.page !== undefined && src.page !== null && src.page !== '') params.page = Number(src.page)
+  if (src.size !== undefined && src.size !== null && src.size !== '') params.size = Number(src.size)
+  return request({ url: withQuery('/api/merchant/reviews', params), method: 'GET' })
+}
+
+/**
+ * 商家回复评价：POST /api/merchant/reviews/{id}/reply，body {content}（1~500 字）
+ * 一评一回，重复回复覆盖上一条；校验与软词闸门均在服务端，本层只转发 content 原值。
+ */
+export function replyMerchantReview(id, content) {
+  return request({
+    url: '/api/merchant/reviews/' + encodeURIComponent(id) + '/reply',
+    method: 'POST',
+    data: { content }
+  })
+}

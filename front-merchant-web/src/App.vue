@@ -75,6 +75,24 @@
           </span>
           <span class="side-label">营销参与态</span>
         </router-link>
+        <!-- P12-3 第五批：结算账单（只读）与评价管理（含回复） -->
+        <router-link to="/settlements" class="nav-link" :class="{ active: isActive('/settlements') }">
+          <span class="side-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+              <line x1="1" y1="10" x2="23" y2="10"></line>
+            </svg>
+          </span>
+          <span class="side-label">结算账单</span>
+        </router-link>
+        <router-link to="/reviews" class="nav-link" :class="{ active: isActive('/reviews') }">
+          <span class="side-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </span>
+          <span class="side-label">评价管理</span>
+        </router-link>
       </nav>
       <div class="side-user">
         <div class="side-avatar">鲜</div>
@@ -122,7 +140,7 @@
 </template>
 
 <script setup>
-// P12-3 商家网页版外壳：侧栏（工作台 + 商品管理 + 备货单 + 供货明细 + 数据看板 + 营销参与态）+ 顶栏（主题切换 + 商家端标签）+ 路由出口
+// P12-3 商家网页版外壳：侧栏（工作台 + 商品管理 + 备货单 + 供货明细 + 数据看板 + 营销参与态 + 结算账单 + 评价管理）+ 顶栏（主题切换 + 商家端标签）+ 路由出口
 // 403 全局出口照 front-admin：只提示换账号，不清 token 不自动跳登录
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
