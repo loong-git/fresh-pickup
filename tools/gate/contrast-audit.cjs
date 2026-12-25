@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // P10-4 B5｜对比度审计（报告型）——契约 docs/十期规划/P10-4-四端视觉对齐与质量防线契约.md §B5
-// 读三端 App.vue 的变量定义（商家/主理人 :root 浅组 + 运营端 :root 浅组与 html.dark 深组），
+// 读各端 App.vue 的变量定义（主理人 :root 浅组 + 运营端 :root 浅组与 html.dark 深组），
 // P11-17（D6）起补 C 端 front/App.vue :root 单主题 suite（报告型不变，退出码仍恒 0），
 // 对写死在下面的语义对清单算 WCAG 2.x 对比度，报告写 logs/out/contrast-report.txt。
 // **退出码恒 0、不进 f28 FAILS**：这是给用户过目的报告，不是门禁——契约 §B5 定案
@@ -89,20 +89,6 @@ function resolveValue(raw, vars, depth = 0) {
 // （App.vue §2.1 注释），所以浅组正文×页底这一对没有本地变量可引，清单如实只列本地可解析的对。
 const SUITES = [
   {
-    app: "front-merchant/App.vue", label: "商家端 :root 浅组",
-    pairs: [
-      ["正文 × 页底", "--c-text", "--c-bg"],
-      ["正文 × 卡片", "--c-text", "--c-card"],
-      ["次级文字 × 页底", "--c-text-2", "--c-bg"],
-      ["次级文字 × 卡片", "--c-text-2", "--c-card"],
-      ["弱提示 × 页底", "--c-text-3", "--c-bg"],
-      ["弱提示 × 卡片", "--c-text-3", "--c-card"],
-      ["按钮白字 × 主色实底", "#FFFFFF", "--c-primary"],
-      ["警示字 × 警示软底", "--c-warn", "--c-warn-soft"],
-      ["危险字 × 危险软底", "--c-danger", "--c-danger-soft"],
-    ],
-  },
-  {
     app: "front-partner/App.vue", label: "主理人端 :root 浅组",
     pairs: [
       ["正文 × 页底", "--c-text", "--c-bg"],
@@ -142,7 +128,7 @@ const SUITES = [
   },
   {
     // P11-17（D6）补 C 端 suite：单主题无深组，suite 循环按 label 是否含「深组」选 selector，
-    // 本 label 不含 → 走 ":root"（与 merchant 同 selector 名，parseSelectorVars 天然兼容）。
+    // 本 label 不含 → 走 ":root"（parseSelectorVars 天然兼容）。
     // 变量名全部实存于 front/App.vue :root（P11-13 红主题 tokens），值现场解析。
     // 券卡白字 × rgba 合成底组合不在脚本口径（清单只用 hex/var），见报告尾注的固定人工登记行。
     app: "front/App.vue", label: "C 端 :root 单主题（P11-17 补）",
@@ -171,7 +157,7 @@ const OUT = "logs/out/contrast-report.txt";
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 
 const rep = [];
-rep.push("P10-4 B5 四端语义色对 WCAG 对比度报告");
+rep.push("P10-4 B5 三端语义色对 WCAG 对比度报告");
 rep.push(`生成：${new Date().toISOString().replace("T", " ").slice(0, 19)}   判定：AA 正文 ≥ 4.5:1；大字(≥18pt/14pt粗) ≥ 3.0:1`);
 rep.push("口径：sRGB 相对亮度（WCAG 2.x 公式，实现见本仓库 tools/gate/contrast-audit.cjs）；值从各端 App.vue 变量定义现场解析。");
 rep.push("契约 §B5 呈报型定案 + P10-6a 收口：语义对一律以 AA 4.5 为达标线迭代；DESIGN_TAKE 豁免清单（见脚本内登记）中的对低于 AA 时标注豁免、不计 FAIL。");

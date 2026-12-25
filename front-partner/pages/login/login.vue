@@ -83,7 +83,7 @@
         <text v-if="forbiddenMessage" class="guide-tip">{{ forbiddenMessage }}</text>
         <button class="btn-main" @click="goStoreApply"><text>去申请入驻</text></button>
         <!-- 重试入口的唯一冷却处：一次「重新检查」就打一次 GET /api/partner/stores（USER 30 次/分），
-             连点只会续限流桶，故 429 后给秒级冷却（照 dishes.vue 的 retryPillText 冷却态模板） -->
+             连点只会续限流桶，故 429 后给秒级冷却（原商家端商品列表页，2026-12-25 P12-2 已下线，其 retryPillText 冷却态模板） -->
         <text v-if="!retryLock" class="guide-link" @click="restoreSession">我已开通，重新检查</text>
         <text v-else class="guide-link guide-link-cooling">{{ retryLock }}s后可重新检查</text>
         <text class="guide-link guide-link-plain" @click="switchAccount">换个账号</text>
@@ -179,7 +179,7 @@
 </template>
 
 <script>
-// 主理人端登录页（F-18.15 §4）：拷自 front-merchant/pages/login/login.vue 并只改「身份判定」这一处实质差异。
+// 主理人端登录页（F-18.15 §4）：拷自原商家端登录页（2026-12-25 P12-2 已下线）并只改「身份判定」这一处实质差异。
 // 与商家端的差异清单（其余表单手感/倒计时/错误文案分流一律照母版）：
 // ① 母版调 getMerchantMe()（两处调用），本页调 getPartnerStores()，且两处收敛进同一个
 //    resolveIdentity()（§4 明令「判定函数与文案分流写在同一个 resolveIdentity() 里，别散到 onLoad/onLogin 两处」）；
@@ -190,7 +190,7 @@
 // ③ 429 多了 retryLock 冷却（「重新检查」是反复打 /api/partner/stores 的入口，USER 30 次/分）。
 // C 端专属逻辑一律不引进来：邀请码横幅与 inviteCode 透传、头像入 store、设置密码卡区、syncPickupFromServer
 // 之类的 C 端启动链（主理人端无「默认自提点」概念，C-7 明令）。
-// redirect 回跳：母版本身就没实现（front-merchant/pages/login/login.vue 已注明「登录成功的唯一去处仍是 reLaunch 工作台」），
+// redirect 回跳：母版本身就没实现（原商家端登录页，2026-12-25 P12-2 已下线，已注明「登录成功的唯一去处仍是 reLaunch 工作台」），
 // 本页保持同款——契约 §4 把 redirect 列为「照母版」的一项，母版没有即不补，见本轮回报的契约疑点。
 import { sendCode, login, loginPassword, getPartnerStores, retrySecondsOf, coolingText, cooldownPillText, resendPillText } from '@/api/index.js'
 import '@/styles/common.css'
@@ -253,7 +253,7 @@ export default {
       forbiddenReasonText: '',
       // 「重新检查」的 429 冷却剩余秒数（GET /api/partner/stores 是 USER 30 次/分，RateLimit 默认 KeyType.USER）
       // 与 loginLock 分表计时：一个跟登录接口的 IP 维度限流走（与账号无关），一个跟身份判定的用户维度限流走
-      // （换账号就换桶）——合并成一个会把两件事的冷却互相污染。落点与写法照 dishes.vue 的 data 字段（429 才起锁）/ startRetryLock 方法。
+      // （换账号就换桶）——合并成一个会把两件事的冷却互相污染。落点与写法照原商家端商品列表页（2026-12-25 P12-2 已下线）的 data 字段（429 才起锁）/ startRetryLock 方法。
       // F-23-fix/FF-6 + F-25/P-4：这串描述被商家端连续加行打断过两次，改写成不带行号的具名描述（具名后不挂行号）。
       retryLock: 0,
       retryLockTimer: null,
@@ -407,7 +407,7 @@ export default {
       this.loginLockUntil = 0
       this.loginLock = 0
     },
-    // 「重新检查」的 429 冷却（照 login.vue 母版 loginLock 的秒级禁用范式 + dishes.vue 的 startRetryLock 命名）
+    // 「重新检查」的 429 冷却（照 login.vue 母版 loginLock 的秒级禁用范式 + 原商家端商品列表页，2026-12-25 P12-2 已下线，其 startRetryLock 命名）
     // F-23/FP-1：入参改为 catch 到的错误对象，起锁秒数由 retrySecondsOf 转述后端真值，取不到才回落本地 60
     startRetryLock(err) {
       this.stopRetryLock()
@@ -497,7 +497,7 @@ export default {
     // GET /api/partner/stores 的四条分支（三分支 + 限流）：
     // - 200 且数组非空 → 有可用门店 → reLaunch 工作台（多店也进同一个工作台，切换归 Step 6/7）
     // - 200 但数组为空 → 后端集合为空时直接回 403（走不到这里），仍按「受限」渲染引导态、绝不放行：
-    //   这是防契约漂移的兜底闸，与母版 front-merchant/pages/workspace/workspace.vue 的 loadMe 那道闸（管的是「已有 token 却拿到没有角色的空响应，也不当 ready 放行」）同口径（F-25/P-4 重测）
+    //   这是防契约漂移的兜底闸，与母版原商家端工作台页（2026-12-25 P12-2 已下线）的 loadMe 那道闸（管的是「已有 token 却拿到没有角色的空响应，也不当 ready 放行」）同口径（F-25/P-4 重测）
     // - 403（归属集合为空或账号受限，两种原因同一枚码）→ 渲染引导态 + 透出后端原文，停在登录页，不清登录态也不跳工作台
     // - 401（token 失效）→ 请求层 rejectUnauthorized 已清 partner_token 并回登录页，本页清态停留让用户重登
     // - 429（USER 30 次/分撞限流）→ 人话文案 + retryLock 秒级冷却，不当成「受限」误判

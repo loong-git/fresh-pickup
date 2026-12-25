@@ -94,7 +94,7 @@
         </view>
         <!-- 每次 onShow 重拉的成功时刻（门店资料改了、刚被绑定新店后回页即可见，验收时用它辨认刷新确实发生） -->
         <text v-if="refreshText" class="refresh-tip">资料刷新于 {{ refreshText }}</text>
-        <!-- 会话内已有列表快照时，重拉失败降级为卡底这一行，不把整页换成错误卡（母版 front-merchant/pages/workspace/workspace.vue 的 refresh-fail 那一行同款） -->
+        <!-- 会话内已有列表快照时，重拉失败降级为卡底这一行，不把整页换成错误卡（原商家端工作台页，2026-12-25 P12-2 已下线，其 refresh-fail 那一行同款） -->
         <text v-if="refreshFailed && !retryLock" class="refresh-fail" @click="load(true)">资料刷新失败，点击重试</text>
         <text v-else-if="refreshFailed" class="refresh-fail refresh-fail-cooling">资料刷新失败，{{ retryLock }}s后可重试</text>
       </view>
@@ -114,7 +114,7 @@
           <text class="cell-title">{{ entry.title }}</text>
           <text class="cell-sub">{{ entry.hint }}</text>
           <!-- P11-21（P-2/D1-D4）核销台 cell 的今日待取数字徽标：形状/判据/折叠照商家端评价徽标
-               （front-merchant/pages/workspace/workspace.vue 的 cell-badge，P11-8 片③范式）逐字同族——
+               （原商家端工作台页，2026-12-25 P12-2 已下线，其 cell-badge，P11-8 片③范式）逐字同族——
                >0 才显、失败静默不显、>99 折叠 99+，只挂 verify 这一行；数据源见 loadTodayPickupBadge -->
           <view v-if="entry.key === 'verify' && todayPickupBadge > 0" class="cell-badge">
             <text class="cell-badge-num">{{ todayPickupBadge > 99 ? '99+' : todayPickupBadge }}</text>
@@ -143,7 +143,7 @@
 </template>
 
 <script>
-// 主理人工作台（F-18.15 §4）：拷自 front-merchant/pages/workspace/workspace.vue 并按本轮数据源改造。
+// 主理人工作台（F-18.15 §4）：拷自原商家端工作台页（2026-12-25 P12-2 已下线）并按本轮数据源改造。
 // 与母版的三点实质差异：
 // ① 数据源：母版只有一次商家端那个 me 端点；本页是「列表 + 明细」两次——
 //    GET /api/partner/stores（F-18.8 第 4 条，给 id/name/address/status/service）与
@@ -164,7 +164,7 @@ import '@/styles/common.css'
 // 本页路由（滚轮栈顶守卫用，须与 pages.json 的 path 逐字一致）——P11-19 照 verify 模式补齐（轮4 审计 P-4）
 const PAGE_ROUTE = 'pages/workspace/workspace'
 
-// 入口 key -> 路由表（先例：front-merchant/pages/workspace/workspace.vue 的 ENTRY_ROUTES。模块级 const 表，
+// 入口 key -> 路由表（先例：原商家端工作台页，2026-12-25 P12-2 已下线，其 ENTRY_ROUTES。模块级 const 表，
 // 模板的置灰判定（entryRoute）与点击分支（onEntryTap）两处消费它，页面不持第二个开关字段）。
 // F-18.17 §1.4 放开 verify / arrivals 两行，F-18.19 §1 放开 store / apply 两行，F-119 放开 commission 行：
 // 五条路径与 pages.json 的注册逐字一致（表里写一条没注册的路由，H5 下就是白屏死链）。
@@ -189,7 +189,7 @@ const RETRY_FALLBACK_SECONDS = 60
 
 // retrySecondsOf 已收敛到 api 层（F-25 路 1）：front-partner 内唯一实现是 front-partner/api/index.js 的 retrySecondsOf，
 // 本页这份私有的一参版是第 6 份、也是最后一份：F-23.2 起锁时加进来，F-25 路 1 又随 apply/arrival/login/store/verify 那 5 份一起删除（净 diff 里一加一删相消，别据此断言「本页从来没有私有版」）。
-// （商家端更早就收敛了：front-merchant/api/index.js 导出同名两参版 retrySecondsOf——两端形态现在一致。
+// （商家端更早就收敛了：原商家端 api 层（2026-12-25 P12-2 已下线）导出同名两参版 retrySecondsOf——两端形态当时一致。
 //   这里刻意不写商家端那一行的行号：F-25 路 2 正在改那个文件，任何指向它内部的 file:line 都会被同批加行打断。）
 // 载荷来源：请求层 handleEnvelope 的 reject 带 data（front-partner/api/index.js:183-186 早已透传），
 // 网络异常/信封不可解析时 data 为 null，走上面的本地回落。
@@ -217,8 +217,8 @@ export default {
       // 429 冷却剩余秒数（两条 GET 同档 USER 30 次/分、但各是一枚独立桶——桶身份取「控制器类名 + 方法名」，
       // 见 RateLimitInterceptor#bucketKey；页内共用这一张冷却表是刻意的保守，不是说它们花同一份额度；
       // 起锁秒数不再硬编码：转述后端 429 信封的 data.retryAfterSeconds，取不到才回落 RETRY_FALLBACK_SECONDS；
-      // 落点与写法照 dishes.vue:187-188（data）/ :448（errorCode===429 才起锁）/ :521（startRetryLock）。
-      // F-25/P-4：原指针 177-178/385/432 已被商家端加行打断，上面三个是按 dishes.vue 现况逐条重测的读数）
+      // 落点与写法照原商家端商品列表页（2026-12-25 P12-2 已下线）的 data 字段（errorCode===429 才起锁）/ startRetryLock 方法。
+      // F-25/P-4：原指针（数据行、429 判定行、起锁方法）已被商家端加行打断，此处已改为不带行号的具名描述）
       retryLock: 0,
       retryLockTimer: null,
       // FE-5（docs/四期前端交互规划/FE-5-移动端倒计时锚点化契约.md）：上面这把闸门的墙上时钟锚点（ms）——
@@ -303,15 +303,15 @@ export default {
     refreshText() {
       return this.refreshAt ? this.formatClock(this.refreshAt) : ''
     },
-    // 错误态主文案（两层式照母版与 dishes.vue 的 errorLeadText 口径：主文案是人话，后端原文降为第二行小字）
+    // 错误态主文案（两层式照原商家端商品列表页，2026-12-25 P12-2 已下线，其 errorLeadText 口径：主文案是人话，后端原文降为第二行小字）
     // F-23-fix/FF-1：429 这行不带时长，秒数只在闸门那一处（本页模板的 retryLock 倒计时行）出现一次；
-    // FF-6 + F-25/P-4：这条指针历史 209-214 → 216-221 → 218-223（每次都只隔着一两次加行），
-    // 现值按 dishes.vue 实况重测＝235-246（computed errorLeadText 本体 235、各支 return 236-245、收尾 246）
+    // FF-6 + F-25/P-4：原指针几经加行漂移，此处已改为不带行号的具名描述，
+    // 原商家端商品列表页已下线，其 errorLeadText 实况不再核查
     errorLeadText() {
       // F-28.5 路 A（X-8）：句式收进 coolingText 无参整句——「点得太快了」这一支第三种说法并入全端统一族；
       // FF-1「这行不带时长」的纪律不变（读侧带数处仍是模板的 retryLock 闸门行）
       if (this.errorCode === 429) return coolingText()
-      // X-2b（四路分流，母版 front-merchant/pages/dashboard/dashboard.vue 的同名 computed）：500 是服务端
+      // X-2b（四路分流，原商家端数据看板页，2026-12-25 P12-2 已下线，其同名 computed）：500 是服务端
       // 承认自己处理出错，同屏第二行透出的正是那句原文，第一行却叫主理人去查网络——因果方向相反
       if (this.errorCode === 500) return '门店资料加载失败，服务端处理出错，稍后重试'
       // 只有网络层失败才许出现「网络」字样：front-partner/api/index.js 的 request fail 支回 code:-1 /
@@ -345,7 +345,7 @@ export default {
     // P9 契约 §0：回前台按 storage 校准主题读数（主题唯一真源在 main.js 挂载/__setAppTheme 切换处，屏上只跟读）
     this.theme = uni.getStorageSync('app_theme') === 'dark' ? 'dark' : 'light'
     // #endif
-    // 每次进入重拉（对齐母版 front-merchant/pages/workspace/workspace.vue 的 onShow 惯例，F-25/P-4 重测）：
+    // 每次进入重拉（对齐原商家端工作台页，2026-12-25 P12-2 已下线，其 onShow 惯例，F-25/P-4 重测）：
     // 换绑门店、改了营业时间都能第一时间反映
     this.load()
     // P11-21（D5）：两枚 KPI 徽标在 onShow 尾部各自并行一发（fire-and-forget，与 load() 及彼此互不等待，
@@ -380,7 +380,7 @@ export default {
     // 静默的 onShow 重拉保持当前视图，成功再覆盖，失败只追加一行降级提示（不把整页换成错误卡）。
     async load(resetView) {
       // 并发守卫：重试/重新检查/刷新区/每次 onShow 都可能撞上，同一时刻只放行一个请求序列，
-      // 慢失败不能盖掉快成功（母版 front-merchant/pages/workspace/workspace.vue 的 loadMe 同款，F-25/P-4 重测）
+      // 慢失败不能盖掉快成功（原商家端工作台页，2026-12-25 P12-2 已下线，其 loadMe 同款，F-25/P-4 重测）
       if (this._loading) return
       // 冷却期内不重发：本页所有重试入口共用 retryLock 这一张表
       if (this.retryLock > 0) return
@@ -391,7 +391,7 @@ export default {
         const list = (res && Array.isArray(res.data)) ? res.data : []
         if (!list.length) {
           // 200 但空数组：后端归属集合为空时直接回 403，走不到这里；留这一道闸是为了
-          // 「已有 token 却拿到空数据」绝不当成正常态放行（母版 front-merchant/pages/workspace/workspace.vue 的 loadMe
+          // 「已有 token 却拿到空数据」绝不当成正常态放行（原商家端工作台页，2026-12-25 P12-2 已下线，其 loadMe
           // 那道闸管的是「有 token 但 me 没返回角色时也不放水成 ready」，同口径，F-25/P-4 重测）
           this.showEmpty('未返回可用的自提点')
           this.forbiddenReason = ''
@@ -431,7 +431,7 @@ export default {
         // 首屏无快照才是整页错误态
         this.errorText = (e && e.message) || ''
         this.errorCode = code
-        // 只有 429 才起冷却锁（照 front-merchant/pages/dishes/dishes.vue 的 loadDishes 判定：其余失败重试是有意义的，不该被秒数拦住）
+        // 只有 429 才起冷却锁（照原商家端商品列表页，2026-12-25 P12-2 已下线，其 loadDishes 判定：其余失败重试是有意义的，不该被秒数拦住）
         // 把 catch 到的错误对象交给 startRetryLock：冷却秒数由它转述后端 429 信封的真值，本页不再猜 60
         if (code === 429) this.startRetryLock(e)
         else this.stopRetryLock()
@@ -464,7 +464,7 @@ export default {
       this.viewState = 'empty'
     },
     // ==================== 工作台 KPI 徽标（P11-21 D1-D5，两枚独立只读请求） ====================
-    // 照母版 front-merchant/pages/workspace/workspace.vue 的 loadPendingReplyCount 同族（P11-8 片③范式）：
+    // 照原商家端工作台页，2026-12-25 P12-2 已下线，其 loadPendingReplyCount 同族（P11-8 片③范式）：
     // 单飞守卫防 onShow 连续触发时慢回包旧盖新；>0 才落值，失败/0 置 null 静默不显（D3 失败≠没有，
     // 绝不渲染成 0），不弹错误不打扰工作台；401 时请求层已收敛回登录页；两枚互不等待、各自 try-catch，
     // 一枚失败（含 429）不影响另一枚
@@ -571,7 +571,7 @@ export default {
         }
       })
     },
-    // ==================== 429 冷却（照 dishes.vue 的 startRetryLock 的写法 + 同端母版 login.vue 的 startRetryLock） ====================
+    // ==================== 429 冷却（照原商家端商品列表页，2026-12-25 P12-2 已下线，其 startRetryLock 的写法 + 同端母版 login.vue 的 startRetryLock） ====================
     // F-23.2：入参改为 catch 到的错误对象，起锁秒数由 retrySecondsOf 转述后端 429 信封的
     // data.retryAfterSeconds，取不到才回落本地窗口长度（RETRY_FALLBACK_SECONDS，F-25 路 1 起该函数在 api 层）。
     // 闸门语义一行没削弱：retryLock 仍是「冷却期内不重发」的唯一依据
@@ -695,7 +695,7 @@ export default {
    .tag-building 占位角标已随 F-18.19 交付 store/apply 退役，本页不再引用它） ==================== */
 .cell-card { margin-top: 24rpx; }
 
-/* ==================== 6. 入口 KPI 徽标（P11-21：从母版 front-merchant/pages/workspace/workspace.vue
+/* ==================== 6. 入口 KPI 徽标（P11-21：从原商家端工作台页，2026-12-25 P12-2 已下线
    同构移植，类名与几何逐字一致，零 hex——配色取本端既有 var 族，两端 App.vue 同名变量同值） ==================== */
 /* 徽标锚点：仅本页给 .cell 补 relative（common.css 不动），小圆点以入口行为定位父级（母版同款） */
 .cell { position: relative; }

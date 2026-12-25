@@ -16,7 +16,7 @@ chk() { # chk 名称 实际 期望
 # （原先这里有一行 BASE_REF=dee75b2 的 F-27 期 diff 基线，全脚本没引用过它——纯注释批的门禁
 #  一律看「工作区 vs HEAD」，把某个历史提交写死在这里只会误导下一个读脚本的人，故删除。）
 
-say "=== 1) 面积：只许 backEnd/src/main + backEnd/sql + 四端 + tools/gate ==="
+say "=== 1) 面积：只许 backEnd/src/main + backEnd/sql + 三端（C 端 / 主理人端 / 运营端）+ tools/gate ==="
 CHANGED=$(git diff --name-only 2>/dev/null)
 # tools/gate/ 是 F-76 加进来的：门禁自身的纯注释批（改判据说明、改注释里的指针）此前必假红
 # （实测 F-76 那批 §1 报「越界 4 文件」）。加宽这一条不降低保护——本门禁真正的杀伤力在 §2（纯注释）
@@ -27,7 +27,7 @@ CHANGED=$(git diff --name-only 2>/dev/null)
 # block-comment-lines.cjs 的 ROOTS 本来就含 backEnd/sql，只有 f27 §1 挡着——面不一致本身就是债。
 # 保护没有变弱：§2 从此要真能认出 `--`（探针已加 RE_HEAD_SQL，放行依据是 855 行实测 0 例外），
 # §3 的 add==del 照旧管住行数。改 SQL 语句本身一律 §2 红。
-OUT=$(echo "$CHANGED" | grep -vE '^(backEnd/src/main/|backEnd/sql/|front/|front-merchant/|front-partner/|front-admin/|tools/gate/)' || true)
+OUT=$(echo "$CHANGED" | grep -vE '^(backEnd/src/main/|backEnd/sql/|front/|front-partner/|front-admin/|tools/gate/)' || true)
 chk "越界文件（应为空）" "$([ -z "$OUT" ] && echo yes || echo no)" "yes"
 [ -n "$OUT" ] && say "$OUT" | sed 's/^/      /'
 

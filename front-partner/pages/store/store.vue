@@ -67,7 +67,7 @@
       <view class="card form-card">
         <text class="block-title">门店信息维护</text>
 
-        <!-- 营业时间两栏用 picker mode="time"（先例 plan-orders.vue:20 的 mode="date"）：
+        <!-- 营业时间两栏用 picker mode="time"（先例：原商家端供货明细页，2026-12-25 P12-2 已下线，其 mode="date"）：
              H5 编译成 uni 的时间弹层、小程序端是原生 picker，两端都有值形状 HH:MM，
              因此不存在「手打出一个 8:0 或 25:99」的中间态；提交前仍按后端同一条正则再预检一次（零成本） -->
         <picker class="row-picker" mode="time" :value="form.openTime || '08:00'" @change="onOpenTimeChange">
@@ -155,7 +155,7 @@
 
       <!-- ==================== 4.3 保存 ==================== -->
       <view class="card save-card">
-        <!-- 刻意不吃 HTML disabled（母版 dish-edit.vue 的 save-card 注释给的实测结论）：真 disabled 会吞掉 click，
+        <!-- 刻意不吃 HTML disabled（原商家端商品编辑页，2026-12-25 P12-2 已下线，其 save-card 注释给的实测结论）：真 disabled 会吞掉 click，
              冷却中点上来什么都不发生等于零反馈。这里视觉禁用 + 可点，save() 首行给 toast -->
         <button
           class="btn-main"
@@ -189,7 +189,7 @@
 // ④ 四态单值互斥 loading|error|empty|ready（照 workspace.vue / verify.vue 的 viewState 单值纪律，不叠布尔；F-25/P-4 重测），
 //    冷却锁只在 code===429 起，onUnload 成对清定时器，所有请求走 @/api/index.js（页内零原生请求）。
 // ⑤ 「未保存离开」守卫（FE-11）：有改动时返回弹一次 showModal，总闸是一枚 leaving 布尔，
-//    写法照母版 front-merchant/pages/dish-edit/dish-edit.vue 的 leaving（不造第二套状态机）；
+//    写法照原商家端商品编辑页（2026-12-25 P12-2 已下线）的 leaving（不造第二套状态机）；
 //    它只参与返回与保存两处闸门，不参与四态，也不新增定时器（onUnload 那对清理逻辑一字未动）。
 // 一期不做地图选点（D-24）：本页连坐标都不让改（D-7），搬高德地图块过来只能看不能存，纯增回归面。
 import { getPartnerStore, updatePartnerStore, resolveFileUrl, retrySecondsOf, coolingText } from '@/api/index.js'
@@ -268,7 +268,7 @@ export default {
       },
       // 增量 diff 的基线：与 form 同形状，applyDetail 每次成功后整体重设（见 changedBody 的注释）
       baseline: null,
-      // 校验/后端 400 命中要落到「哪一栏」（母版 dish-edit.vue 的 errorKey 同款），供描红 + 滚动定位
+      // 校验/后端 400 命中要落到「哪一栏」（原商家端商品编辑页，2026-12-25 P12-2 已下线，其 errorKey 同款），供描红 + 滚动定位
       errorKey: '',
       // 照片加载失败位（按 index 记，失败只把那张换成一句话，不整块隐藏）
       photoFailed: {},
@@ -279,14 +279,14 @@ export default {
       emptyMessage: '',
       // 保存单飞锁（写操作专用，finally 复位；失败也不能留在 true）
       saving: false,
-      // FE-11「未保存离开」守卫的总闸（一枚布尔，写法照母版 dish-edit.vue 的 data.leaving 与四个写入口的首行早退，不造第二套状态机）：
+      // FE-11「未保存离开」守卫的总闸（一枚布尔，写法照原商家端商品编辑页（2026-12-25 P12-2 已下线）的 data.leaving 与四个写入口的首行早退，不造第二套状态机）：
       // 置 true 就等于「人已决定走」——本钩子下次进来直接放行（不再弹第二次），save() 也首行早退，
       // 免得 showModal 的回调里再 navigateBack 时自己拦自己形成死循环
       leaving: false,
       // 常驻反馈：{tone:'ok'|'neutral'|'err'|'cooling', text:string}；null = 本次会话还没点过保存
       feedback: null,
       // 429 冷却剩余秒数与驱动它的定时器（onUnload 成对清；口径同 verify.vue，F-25/P-4 重测）
-      // X-1 拆锁（母版 dishes.vue catRetryLock）：retryLock = 读侧闸门（load 撞 GET /store 读桶），
+      // X-1 拆锁（原商家端商品列表页，2026-12-25 P12-2 已下线，catRetryLock 同款）：retryLock = 读侧闸门（load 撞 GET /store 读桶），
       // writeRetryLock = 写侧闸门（save 撞 PUT /store 写桶）。两把独立 @RateLimit 桶各计各的：
       // 共用一枚时保存的 429 闸门会去锁死资料刷新、刷新的失败又会 stopRetryLock 清掉保存闸门（互相污染）。
       // FE-5（移动端倒计时锚点化契约）：上面两把闸门各自的墙上时钟锚点（ms）——闸门真值改存下面两枚 Until，
@@ -384,7 +384,7 @@ export default {
       // FE-10 + F-28.5 路 A（X-5）：与保存那一支同一句式，但这一行不带数——同屏闸门行「{{ retryLock }}s后可重试」
       // 才是读侧唯一带数处（改前这里 coolingText(this.retryLock) 与闸门行同屏各报一次同一个数；姿势照 apply/workspace 的 FF-1）
       if (this.errorCode === 429) return coolingText()
-      // X-2b（四路分流，母版 front-merchant/pages/dashboard/dashboard.vue 的同名 computed）：500 是服务端
+      // X-2b（四路分流，原商家端数据看板页，2026-12-25 P12-2 已下线，其同名 computed）：500 是服务端
       // 承认自己处理出错，同屏第二行透出的正是那句原文（「服务开小差了，请稍后重试」），
       // 第一行却叫主理人去查网络——两行因果方向相反，500 这支单独说「服务端处理出错」
       if (this.errorCode === 500) return '门店资料加载失败，服务端处理出错，稍后重试'
@@ -429,7 +429,7 @@ export default {
     this.writeRetryLock = this.writeRetryLockRemaining()
   },
   // FE-11：本页是长表单且刻意不在 onShow 重拉，改了直接返回就是静默丢弃（回页也看不出丢了什么）。
-  // 总闸写法照母版 dish-edit.vue 的 leaving（一枚布尔，不另造状态机）：
+  // 总闸写法照原商家端商品编辑页（2026-12-25 P12-2 已下线）的 leaving（一枚布尔，不另造状态机）：
   // ① 没改动 / 人已决定离开 → return false 走系统默认返回；
   // ② 有改动且首次拦 → 弹一次 showModal（留下=主按钮，丢弃=次按钮），return true 把这次返回吞掉；
   // ③ 选「丢弃并离开」→ 走 leavePage()（先置 leaving 再退），此时 ① 放行，不会二次弹框；此后 save() 也进不去。
@@ -455,7 +455,7 @@ export default {
     })
     return true
   },
-  // 刻意不在 onShow 重拉：本页是编辑态，回页重拉会把用户刚改还没存的值整体覆盖（母版 dish-edit 同样只在 onLoad 拉）；
+  // 刻意不在 onShow 重拉：本页是编辑态，回页重拉会把用户刚改还没存的值整体覆盖（原商家端商品编辑页已下线，同样只在 onLoad 拉）；
   // 需要看最新值时走错误/空态那两条显式的「重新检查」出口
   // #ifdef H5
   onReady() {
@@ -625,7 +625,7 @@ export default {
     // ==================== 保存（PUT /api/partner/store，只带改动过的键） ====================
     // 闸门写在方法首行：小程序端 disabled 按钮的 click 仍可能触发，只靠模板拦不住（verify.vue 的 submitVerify 首行同姿势，F-25/P-4 重测）
     async save() {
-      // FE-11：人已决定离开（leaving 总闸）就不再放行写入口——母版 dish-edit.vue 的 save() 里同判据，
+      // FE-11：人已决定离开（leaving 总闸）就不再放行写入口——原商家端商品编辑页（2026-12-25 P12-2 已下线）的 save() 里同判据，
       // 避免「弹框之后到页面销毁之间」抢发一次 PUT 把丢弃变成半保存
       if (this.leaving) return
       // X-1：保存闸门读写侧 writeRetryLock（PUT /store 桶），与读侧资料刷新的 retryLock 互不干扰
@@ -644,7 +644,7 @@ export default {
       this.errorKey = ''
       const body = this.changedBody
       const keys = Object.keys(body)
-      // 无改动一个请求都不发（母版 dish-edit.vue 的 save() 里 FEB-10 早退）：白名单增量更新收到空 body 时
+      // 无改动一个请求都不发（原商家端商品编辑页，2026-12-25 P12-2 已下线，其 save() 里 FEB-10 早退）：白名单增量更新收到空 body 时
       // 后端虽也走「无变更」分支回当前视图（PartnerStoreServiceImpl#updateStore 的 changed.isEmpty() 一支），但那是一次白烧的写额度
       if (!keys.length) {
         this.setFeedback('neutral', '没有需要保存的修改')
@@ -723,7 +723,7 @@ export default {
     scrollToField(sel) {
       // #ifdef H5
       // index.html 锁死 html,body overflow:hidden，本页滚动容器是 document.body，
-      // uni.pageScrollTo 滚的是 window，这里会静默无效——照 dish-edit.vue 的 scrollToField 用 scrollIntoView
+      // uni.pageScrollTo 滚的是 window，这里会静默无效——照原商家端商品编辑页（2026-12-25 P12-2 已下线）的 scrollToField 用 scrollIntoView
       try {
         const el = typeof document !== 'undefined' && typeof document.querySelector === 'function'
           ? document.querySelector(sel)
@@ -755,7 +755,7 @@ export default {
     goApply() {
       uni.navigateTo({ url: '/pages/apply/apply' })
     },
-    // FE-11 的「离开」只有一个出口：先置总闸，再判栈退（姿势照母版 dish-edit.vue 的 goBackToList，
+    // FE-11 的「离开」只有一个出口：先置总闸，再判栈退（姿势照原商家端商品编辑页（2026-12-25 P12-2 已下线）的 goBackToList，
     // 本钩子只多这一枚闸，没有第二套状态机）。判栈是必要的：H5 深链 /pages/store/store?storeId=7 直接打开时
     // 栈里只有本页，navigateBack 退不动（用户点了「丢弃」却哪儿也去不了），此时 reLaunch 回工作台且栈里不留本页。
     leavePage() {
@@ -898,7 +898,7 @@ export default {
 }
 .ro-note { font-size: 22rpx; color: var(--c-text-4); line-height: 1.5; }
 
-/* ==================== 4.1 表单行（形状取自母版 dish-edit.vue 的「2. 表单行」样式段，类名换 st- 前缀避免跨页误命中） ==================== */
+/* ==================== 4.1 表单行（形状取自原商家端商品编辑页，2026-12-25 P12-2 已下线，其「2. 表单行」样式段，类名换 st- 前缀避免跨页误命中） ==================== */
 .form-card { margin-top: 24rpx; padding: 8rpx 24rpx 24rpx; }
 .field-row {
   display: flex; align-items: center; gap: 16rpx;
@@ -932,7 +932,7 @@ export default {
 .field-hint { font-size: 22rpx; color: var(--c-text-4); line-height: 1.5; }
 .switch-text { flex: 1; min-width: 0; font-size: 26rpx; color: var(--c-text-2); line-height: 1.4; }
 .accepting-switch { flex-shrink: 0; transform: scale(.9); }
-/* 校验命中栏的描红（母版 dish-edit.vue 的 .field-error 同款）：一句居中 toast 不足以说明「是哪栏拦的」。
+/* 校验命中栏的描红（原商家端商品编辑页，已下线，其 .field-error 同款）：一句居中 toast 不足以说明「是哪栏拦的」。
    校验失败是错误语义：描边/底色都走 --c-danger 危险红族（--c-danger-soft 暗红底），不落品牌暗蓝 */
 .field-error {
   box-shadow: inset 0 0 0 2rpx var(--c-danger);

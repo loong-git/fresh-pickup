@@ -20,7 +20,7 @@
 
     <!-- ==================== 2. 输码区 ====================
              过滤与截断放在 @input（type=number 在部分安卓键盘上仍会漏进非数字，maxlength 只管长度不管字符）；
-             提交期间的单飞锁 verifying 由 finally 复位（照 dishes.vue cancelingId 同款防重姿势）：
+             提交期间的单飞锁 verifying 由 finally 复位（原商家端商品列表页，2026-12-25 P12-2 已下线，其 cancelingId 同款防重姿势）：
              核销是写操作，重复提交会撞 D-14 枚举锁，第二次点击必须发不出去。 ==================== -->
     <view class="card verify-card">
       <text class="block-title">取货码核销</text>
@@ -57,7 +57,7 @@
     </view>
 
     <!-- ==================== 3. 待取清单的日期条 ====================
-             步进基准优先本次请求带出去的 queryDate（照 pickup-plan.vue 的 stepDay 定稿）：
+             步进基准优先本次请求带出去的 queryDate（原商家端备货单页，2026-12-25 P12-2 已下线，其 stepDay 定稿）：
              慢网下连点时后端回显还是上一轮的日期，以它为准会把第 2、3 次点击算成同一天的 +1（点被吞掉） -->
     <view class="card date-card">
       <view class="date-field-row">
@@ -145,7 +145,7 @@
         </view>
       </view>
 
-      <!-- 加载更多：触底自动 + 按钮兜底（照 plan-orders.vue 的 .load-more 块）；终态「共 N 条」用 max(total, 已加载行数) -->
+      <!-- 加载更多：触底自动 + 按钮兜底（原商家端供货明细页，2026-12-25 P12-2 已下线，其 .load-more 块）；终态「共 N 条」用 max(total, 已加载行数) -->
       <view class="load-more">
         <button v-if="hasMore" class="btn-more" :class="{ 'btn-more-cooling': retryLock > 0 }"
           :disabled="loadingMore || retryLock > 0" @click="loadMore">
@@ -163,7 +163,7 @@
 // 主理人核销台（F-18.17 §2）：输 6 位取货码核销 + 今日待取清单。
 // 三条页面纪律（全部沿用已验收的母版，不新造第二套）：
 // ① 四态单值互斥 loading|error|empty|ready，只由「待取清单」那一次请求决定；
-// ② 冷却锁只在 code===429 起（同商家端母版 plan-orders.vue 的 fetchList 与 dishes.vue 的 loadDishes 里那两枚 429 起锁判据，F-25/P-4 按商家端实况重测），其余失败重试是有意义的；
+// ② 冷却锁只在 code===429 起（原商家端供货明细页与商品列表页，2026-12-25 P12-2 已下线，其 fetchList 与 loadDishes 里那两枚 429 起锁判据，F-25/P-4 按商家端实况重测），其余失败重试是有意义的；
 // ③ 所有请求走 @/api/index.js，页内零原生请求、零自拼 BASE_URL；归属由服务端从 token 解析（RF），
 //    本页不发任何 storeId 之外的归属入参。
 // 401 不在本页处理（请求层 rejectUnauthorized 已清 partner_token 并回登录页）；
@@ -231,7 +231,7 @@ export default {
       // 仅驱动「加载更多」按钮的加载中文案：翻页失败不该把已加载的清单换成错误卡
       loadingMore: false,
       // 429 冷却剩余秒数与驱动它的定时器（onUnload 成对清）
-      // X-1 拆锁（母版 dishes.vue 的 catRetryLock）：retryLock = 读侧闸门（fetchList/loadMore/loadAlert，
+      // X-1 拆锁（原商家端商品列表页，2026-12-25 P12-2 已下线，其 catRetryLock）：retryLock = 读侧闸门（fetchList/loadMore/loadAlert，
       // 撞的是 orders 读桶 USER 档），writeRetryLock = 写侧闸门（submitVerify 撞 D-14 防枚举锁 / 写桶）。
       // 两把锁是两个独立 @RateLimit 桶，必须各计各的：共用一枚时读侧一次非 429 失败的 stopRetryLock()
       // 会把写侧 600 秒防枚举闸门清成 0（本页 fetchList 无闸门内判据，onShow/步进都能撞进去）。
@@ -243,7 +243,7 @@ export default {
       // retryLock / writeRetryLock 降级为「每秒由锚点现算出来的读数」，判据名一个都不改
       // （模板、canSubmit、feedbackText 仍读那两枚派生值）。
       // 改前是 setInterval 里 -- 自减：H5 后台标签页会把 interval 压到远慢于 1 秒，回到前台时屏上的数
-      // 比真实剩余少（600s 的锁能差出几十秒）。形状照 front-merchant/pages/dish-edit/dish-edit.vue
+      // 比真实剩余少（600s 的锁能差出几十秒）。形状照原商家端商品编辑页（2026-12-25 P12-2 已下线）
       // 的 writeGates.retryAt + writeGateRemaining（同仓已验收的那份设计），本页不另起第三套闸门抽象；
       // 锚点仍只由 api 层 retrySecondsOf 转述的后端秒数换算，页内零推算时长。
       // 两把锁的锚点各自独立（X-1 拆锁语义不变），stop*/onUnload 成对归零：残留值会让下一实例读到上一实例的数字。
@@ -299,7 +299,7 @@ export default {
       return this.feedback.text
     },
     // 「共 N 条」给 max(后端 total, 已加载行数)：翻页期间有单被核掉会让 total 收缩，
-    // 屏上已渲染的行又不会凭空消失（口径照 plan-orders.vue 的 shownTotal）
+    // 屏上已渲染的行又不会凭空消失（口径照原商家端供货明细页，2026-12-25 P12-2 已下线，其 shownTotal）
     shownTotal() {
       const n = Number(this.total)
       const loaded = Array.isArray(this.list) ? this.list.length : 0
@@ -311,7 +311,7 @@ export default {
       if (this.errorCode === 429) return coolingText()
       if (this.errorCode === 403) return '暂无权限查看待取清单，请回工作台确认账号状态'
       if (this.errorCode === 404) return '核销清单接口暂不可用，可能是后端服务还没更新，请稍后重试'
-      // X-2b（四路分流，母版 front-merchant/pages/dashboard/dashboard.vue 的同名 computed）：500 是服务端
+      // X-2b（四路分流，原商家端数据看板页，2026-12-25 P12-2 已下线，其同名 computed）：500 是服务端
       // 承认自己处理出错——同屏第二行透出的小字正是它那句原文（「服务开小差了，请稍后重试」），
       // 第一行却叫主理人去查 Wi-Fi，两行因果方向相反。500 说「服务端处理出错」，不再借网络那句
       if (this.errorCode === 500) return '待取清单加载失败，服务端处理出错，稍后重试'
@@ -328,7 +328,7 @@ export default {
     // 「加载更多」按钮冷却中的时长短式：句式生成在 api 层 cooldownPillText（本轮把这里那一处
     // 页内秒数裸拼收进函数，让「页内裸拼 = 0」这条判据能一刀切，不必逐处论证档位）。
     // 模板调不到模块级 import——uni-app H5 的 Vue3 模板表达式只在组件实例作用域求值，
-    // 所以这里挂一层纯转发 computed，与商家端 login.vue/dashboard.vue 的 cooldownPillText 用法同形。
+    // 所以这里挂一层纯转发 computed，与商家端原登录页与数据看板页（2026-12-25 P12-2 已下线）的 cooldownPillText 用法同形。
     // 输出与改前逐字相同：这把读侧闸门有两支——真值支撞 USER 30 次 / 60 秒 + Refill.greedy（回速 ≤2），回落支正好 60（本页 RETRY_FALLBACK_SECONDS），两支都不越过含 60 的分档线。
     loadMorePillText() {
       return cooldownPillText(this.retryLock)
@@ -350,7 +350,7 @@ export default {
     // X-4b：回页重拉要过读侧闸门。裁定口径同商家端本轮定稿——onShow 是「页面重新显示时自己发的请求」，
     // 不是用户的点击，所以它没有旁路闸门的资格：主理人在核销台/批次页之间来回几次，
     // 每次都在往 orders 读桶（PartnerController#orders，USER 30/60）里续一发，额度就是这么花光的。
-    // 被拦时刻意不给 toast（母版姿势一致：dishes/marketing/dashboard 三页的 onShow 都静默跳过——
+    // 被拦时刻意不给 toast（母版姿势一致：原商家端商品列表、营销、数据看板三页，2026-12-25 P12-2 已下线，其 onShow 都静默跳过——
     // 回页弹一句「太频繁」没人知道为什么，而冷却中的倒计时本来就写在屏上：错误卡那一行与「加载更多」按钮）。
     // 刻意不加商家端那种「刚从写页返回」的强制刷新例外：本页唯一的写（核销）就在页内做，
     // 成功后已经就地静默重拉第 1 页（submitVerify 里那次 fetchList(true)），不经过 onShow；
@@ -417,7 +417,7 @@ export default {
     },
     // ==================== 核销提交（四支常驻反馈） ====================
     // 单飞锁 verifying 在 finally 复位；冷却闸门写在方法级第一行——小程序端 disabled 按钮的
-    // click 仍可能触发，只靠模板拦不住（闸门姿势照 plan-orders.vue 的 loadMore 首行）
+    // click 仍可能触发，只靠模板拦不住（闸门姿势照原商家端供货明细页，2026-12-25 P12-2 已下线，其 loadMore 首行）
     async submitVerify() {
       if (this.writeRetryLock > 0) return
       if (this.verifying) return
@@ -846,7 +846,7 @@ export default {
     showUnpaid(it) {
       return !!(it && it.payStatus != null && Number(it.payStatus) === 0 && it.status !== 'cancelled')
     },
-    // ==================== 429 冷却（照 plan-orders.vue 的 startRetryLock / stopRetryLock 那一对同款；F-25/P-3 起入参是错误对象） ====================
+    // ==================== 429 冷却（照原商家端供货明细页，2026-12-25 P12-2 已下线，其 startRetryLock / stopRetryLock 那一对同款；F-25/P-3 起入参是错误对象） ====================
     // 只在 code===429 起（页面纪律 ②）：调用点全部在 catch 里判过码，这里不重复判、也不接受别的来源
     // X-1 拆锁：startRetryLock/stopRetryLock 只管读侧闸门 retryLock（fetchList 撞 orders 读桶）；
     // 写侧闸门另有 startWriteRetryLock/stopWriteRetryLock 一对，两把锁互不覆盖。
@@ -858,7 +858,7 @@ export default {
       // 秒数 = 后端 data.retryAfterSeconds（读桶 429 的剩余 TTL）优先，取不到回落本地 60。
       // 回落 60 与读侧 @RateLimit 的 60s 窗口同档；冷却结束再拉仍可能吃一次 429，
       // 那一支会把这一行重新写上，反馈不会说谎
-      // P4-5 S2（D5）：闸门真值改存墙上时钟锚点，秒数只由它派生（形状照 dish-edit 的
+      // P4-5 S2（D5）：闸门真值改存墙上时钟锚点，秒数只由它派生（形状照原商家端商品编辑页，2026-12-25 P12-2 已下线，其
       // 「g.retryAt = Date.now() + retrySecondsOf(...) * 1000」+ 立刻取一次派生值）。
       // 秒数唯一出处仍是 api 层 retrySecondsOf（上面 F-25/P-3 那条纪律一字未动），页内零推算。
       this.retryLockUntil = Date.now() + retrySecondsOf(err, RETRY_FALLBACK_SECONDS) * 1000
@@ -913,7 +913,7 @@ export default {
     },
     // ==================== H5 页面滚轮兜底 ====================
     // #ifdef H5
-    // 两道守卫缺一不可（照 plan-orders.vue 的 onPageWheel 与其上方的守卫说明注释）：
+    // 两道守卫缺一不可（照原商家端供货明细页，2026-12-25 P12-2 已下线，其 onPageWheel 与其上方的守卫说明注释）：
     // ① 栈顶守卫：监听挂在 document 上，navigateTo/reLaunch 都不保证触发本页 onUnload，
     //    栈里多挂一份 handler 就会一次滚两倍。
     // ② 弹层与表单控件放行：picker/modal/toast 以及取货码 input 上的滚轮归控件，不能 preventDefault 抢走。
@@ -990,7 +990,7 @@ export default {
    它是增益信息不是结果反馈，绝不冒充全店真值 */
 .verify-count-note { font-size: 22rpx; color: var(--c-text-3); line-height: 1.5; }
 
-/* ==================== 3. 日期条（取值口径与 pickup-plan.vue 样式小节的「1. 日期条」同档） ==================== */
+/* ==================== 3. 日期条（取值口径与原商家端备货单页，2026-12-25 P12-2 已下线，其样式小节的「1. 日期条」同档） ==================== */
 .date-card { display: flex; flex-direction: column; gap: 12rpx; }
 .date-field-row { display: flex; align-items: center; }
 .date-field-label { font-size: 26rpx; color: var(--c-text-3); line-height: 1.5; }
@@ -1058,7 +1058,7 @@ export default {
   font-size: 20rpx; font-weight: 600; line-height: 1.4;
   border-radius: 8rpx; padding: 4rpx 12rpx;
 }
-/* 「未支付」= 待办警示（非危险非品牌）：警示橙暗底小字（--c-warn/--c-warn-soft），照商家端 plan-orders 同名类口径 */
+/* 「未支付」= 待办警示（非危险非品牌）：警示橙暗底小字（--c-warn/--c-warn-soft），照原商家端供货明细页（2026-12-25 P12-2 已下线）同名类口径 */
 .item-tag-unpaid { color: var(--c-warn); background-color: var(--c-warn-soft); }
 .item-unpaid-note { display: block; margin-top: 8rpx; font-size: 20rpx; color: var(--c-warn); opacity: .8; line-height: 1.4; }
 

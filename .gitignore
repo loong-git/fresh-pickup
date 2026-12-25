@@ -4,7 +4,7 @@ backEnd/target/
 uploads/
 # F-13/G-02 决策①：商家商品图运行时落盘目录（C 端静态根语义路径，只新增文件不入库）
 front/static/images/uploads/
-front-merchant/unpackage/
+# 2026-12-25 P12-2 商家端手机版（front-merchant）已下线
 front-partner/unpackage/
 # F-20.11 Step 4：本仓第一个 npm 工程（运营端 PC 控制台）的依赖与构建产物
 front-admin/node_modules/

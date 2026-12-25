@@ -154,7 +154,7 @@
 
       <!-- ==================== 提交 ==================== -->
       <view class="card submit-card">
-        <!-- 刻意不吃 HTML disabled（母版 dish-edit.vue 的 save-card 注释给的实测结论：真 disabled 吞掉 click，
+        <!-- 刻意不吃 HTML disabled（原商家端商品编辑页，2026-12-25 P12-2 已下线，其 save-card 注释给的实测结论：真 disabled 吞掉 click，
              点了什么都不发生等于零反馈）：视觉禁用 + 可点，submit() 首行按分支给一句实话 -->
         <button
           class="btn-main"
@@ -246,7 +246,7 @@ export default {
         contactName: '',
         contactPhone: ''
       },
-      // 校验/后端 400 命中落到哪一栏（母版 dish-edit.vue 的 errorKey 同款），供描红 + 滚动定位
+      // 校验/后端 400 命中落到哪一栏（原商家端商品编辑页，2026-12-25 P12-2 已下线，其 errorKey 同款），供描红 + 滚动定位
       errorKey: '',
       // 提交单飞锁（写操作，finally 复位）与定位请求的进行中标记
       submitting: false,
@@ -261,7 +261,7 @@ export default {
       errorText: '',
       errorCode: 0,
       // 429 冷却剩余秒数与驱动它的定时器（onUnload 成对清；口径同 verify.vue 的拆锁，F-25/P-4 重测）
-      // X-1 拆锁（母版 dishes.vue catRetryLock）：retryLock = 读侧闸门（loadMine/refreshMineQuiet 撞 mine 读桶），
+      // X-1 拆锁（原商家端商品列表页，2026-12-25 P12-2 已下线，其 catRetryLock）：retryLock = 读侧闸门（loadMine/refreshMineQuiet 撞 mine 读桶），
       // writeRetryLock = 写侧闸门（submit 撞 POST /store-applies 写桶）。两把独立 @RateLimit 桶各计各的。
       retryLock: 0,
       retryLockTimer: null,
@@ -350,7 +350,7 @@ export default {
     // F-28.5 路 A（X-8）：句式收进 coolingText 无参整句——「点得太快了」这一支第三种说法并入全端统一族
     errorLeadText() {
       if (this.errorCode === 429) return coolingText()
-      // X-2b（四路分流，母版 front-merchant/pages/dashboard/dashboard.vue 的同名 computed——具名后不挂行号）：
+      // X-2b（四路分流，原商家端数据看板页，2026-12-25 P12-2 已下线，其同名 computed——具名后不挂行号）：
       // 500 是服务端
       // 承认自己处理出错，同屏第二行透出的正是那句原文，第一行却叫申请人去查网络——因果方向相反
       if (this.errorCode === 500) return '申请进度读取失败，服务端处理出错，稍后重试'
@@ -769,7 +769,7 @@ export default {
     scrollToField(sel) {
       // #ifdef H5
       // index.html 锁死 html,body overflow:hidden，本页滚动容器是 document.body，
-      // uni.pageScrollTo 滚的是 window，这里会静默无效——照 dish-edit.vue 的 scrollToField 用 scrollIntoView
+      // uni.pageScrollTo 滚的是 window，这里会静默无效——照原商家端商品编辑页（2026-12-25 P12-2 已下线）的 scrollToField 用 scrollIntoView
       try {
         const el = typeof document !== 'undefined' && typeof document.querySelector === 'function'
           ? document.querySelector(sel)
@@ -796,7 +796,7 @@ export default {
     },
     // ==================== 跳转 ====================
     // 栈里能退就退（本页从工作台 navigateTo 进来），深链直达时栈长度只有 1，
-    // navigateBack 在 H5 等于 history.go(-1) 会落到站外——照 dish-edit.vue 的 goBackToList 判栈姿势
+    // navigateBack 在 H5 等于 history.go(-1) 会落到站外——照原商家端商品编辑页（2026-12-25 P12-2 已下线）的 goBackToList 判栈姿势
     goWorkspace() {
       let pages = []
       try {
@@ -918,7 +918,7 @@ export default {
 .error-retry-cooling { color: var(--c-text-4); border-color: var(--c-border); }
 .guide-link-cooling { color: var(--c-text-4); }
 
-/* ==================== 4. 状态卡（pending 中性、rejected 警示橙暗底卡：照商家端 dish-edit 审核驳回横幅
+/* ==================== 4. 状态卡（pending 中性、rejected 警示橙暗底卡：照原商家端商品编辑页，2026-12-25 P12-2 已下线，其审核驳回横幅
    同族 --c-warn-soft/--c-warn-hair/--c-warn，驳回原因一行用危险语义红 --c-danger 保证一眼可见） ==================== */
 .status-card { margin-top: 24rpx; display: flex; flex-direction: column; gap: 10rpx; }
 .status-card-neutral { background-color: var(--c-fill); border: 1rpx solid var(--c-border); }
@@ -934,10 +934,10 @@ export default {
 .locked-card { display: flex; flex-direction: column; gap: 8rpx; background-color: var(--c-fill); }
 .locked-text { font-size: 24rpx; color: var(--c-text-2); line-height: 1.6; }
 
-/* ==================== 4.1 表单行（形状取自母版 dish-edit.vue 的「2. 表单行」样式段，类名换 ap- 前缀） ==================== */
+/* ==================== 4.1 表单行（形状取自原商家端商品编辑页，2026-12-25 P12-2 已下线，其「2. 表单行」样式段，类名换 ap- 前缀） ==================== */
 .form-card { margin-top: 24rpx; padding: 8rpx 24rpx 24rpx; display: flex; flex-direction: column; }
 .block-title { font-size: 30rpx; font-weight: 700; color: var(--c-text); line-height: 1.4; }
-/* 驳回后重填的两行说明（只在该态出现）：危险语义红 --c-danger（照商家端 dish-edit .field-hint-warn 口径） */
+/* 驳回后重填的两行说明（只在该态出现）：危险语义红 --c-danger（照原商家端商品编辑页，2026-12-25 P12-2 已下线，其 .field-hint-warn 口径） */
 .form-lead { font-size: 22rpx; color: var(--c-danger); line-height: 1.5; }
 .field-row {
   display: flex; align-items: center; gap: 16rpx;
@@ -959,7 +959,7 @@ export default {
 }
 .field-hint { font-size: 22rpx; color: var(--c-text-4); line-height: 1.5; }
 /* 校验命中栏的描红：校验失败是错误语义，描边/底色都走 --c-danger 危险红族（--c-danger-soft 暗红底），
-   照商家端母版 dish-edit.vue 同名类口径，不落品牌暗蓝 */
+   照原商家端商品编辑页（2026-12-25 P12-2 已下线）同名类口径，不落品牌暗蓝 */
 .field-error {
   box-shadow: inset 0 0 0 2rpx var(--c-danger);
   border-radius: 12rpx;

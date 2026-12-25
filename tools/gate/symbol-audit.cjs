@@ -26,7 +26,7 @@ const bc = require("./probes/block-comment-lines.cjs");
 // front/ 自 F-77 起与 pointer-audit 同面（此前只当靶子）。升面依据是实测：可疑 0、DEAD 0。
 // **两个审计器的来源面必须一字相同**——否则会回到「一台机器验过、另一台没验」的假绿形态
 // （F-77 就是靠这条抓到的：front 进 pointer-audit 全绿，进 symbol-audit 却报出 1 条 CLASS_FILE_NOT_FOUND）。
-const ROOTS = ["backEnd/src/main", "backEnd/src/test", "backEnd/sql", "front-admin/src", "front-merchant", "front-partner", "front"];
+const ROOTS = ["backEnd/src/main", "backEnd/src/test", "backEnd/sql", "front-admin/src", "front-partner", "front"];
 const EXTS = new Set([".java", ".vue", ".js", ".ts", ".sql"]);
 const SKIP_DIR = new Set(["node_modules", "unpackage", "dist", ".git", "target", "static"]);
 const norm = (p) => p.split("\\").join("/");

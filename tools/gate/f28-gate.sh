@@ -98,8 +98,6 @@ say "  $PA"
 chk "跨文件指针可疑条数" "${SUS:-NA}" "0"
 PM=$(grep -rn 'function retrySecondsOf' front-partner --include=*.js --include=*.vue 2>/dev/null | wc -l || true)
 chk "front-partner 内 retrySecondsOf 定义份数" "$PM" "1"
-FM=$(grep -rn 'function retrySecondsOf' front-merchant --include=*.js --include=*.vue 2>/dev/null | wc -l || true)
-chk "front-merchant 内 retrySecondsOf 定义份数" "$FM" "1"
 IMP=$(grep -rln 'retrySecondsOf' front-partner/pages 2>/dev/null | wc -l || true)
 chk "主理人端引用它的页面数" "$IMP" "7"   # F-119：新增 commission/commission.vue 为第 7 个引用页（页内 429 冷却走 api 层 retrySecondsOf）
 
@@ -138,7 +136,7 @@ say "=== 6b) 闸门未被削弱：每页锁引用数不得少于基线（基线�
 BASE_COMMIT=f0a97af
 # 模式必须**大小写不敏感**：片 1 把写侧拆成 writeRetryLock，而 `grep 'retryLock'` 匹配不到它
 # （w-r-i-t-e-R... 是大写 R），第一次跑就把五页正确拆锁的改动报成 REDUCED 假警报。
-for f in front-merchant/pages/dishes/dishes.vue front-merchant/pages/plan-orders/plan-orders.vue front-merchant/pages/pickup-plan/pickup-plan.vue front-merchant/pages/marketing/marketing.vue front-merchant/pages/dashboard/dashboard.vue front-merchant/pages/login/login.vue front-merchant/pages/dish-edit/dish-edit.vue front-partner/pages/apply/apply.vue front-partner/pages/arrival/arrival.vue front-partner/pages/store/store.vue front-partner/pages/verify/verify.vue front-partner/pages/workspace/workspace.vue front-partner/pages/login/login.vue; do
+for f in front-partner/pages/apply/apply.vue front-partner/pages/arrival/arrival.vue front-partner/pages/store/store.vue front-partner/pages/verify/verify.vue front-partner/pages/workspace/workspace.vue front-partner/pages/login/login.vue; do
   # 只数**早退闸门语句**：`if (...retryLock...) {` / `return`、模板 `v-if="!retryLock"`、`:disabled="…retryLock…"`。
   # 为什么不数"含锁名的行数"：文案批会把带数的句子搬进 api 层（marketing 19→18、partner login 18→17 都是
   # 良性减少——把同锁同屏两处带数收成一处），数行数会把改进报成削弱。本判据已做变异自验：
@@ -159,6 +157,7 @@ NH=$(sed -n 's/.*命中 \([0-9]\+\) 处.*/\1/p' <<<"$N5" || true)
 # 改前基线（HEAD=f0a97af）实测 **13 处 / 8 页**：front-merchant 的 dishes(1) pickup-plan(2) plan-orders(2)，
 # front-partner 的 apply(2) arrival(1) store(2) verify(2) workspace(1)。dashboard 与 marketing 不在其中（前者已分流）。
 # 本批目标是 0。注意 partner 端**五页全中、一页都没分流**，而我的分片只把 X-2 派给了商家端片——已另开 F-28.3 补。
+# 2026-12-25 P12-2：front-merchant 已下线，上述基线里的商家端 5 页不再在扫描面内；变异自验仍由 partner 端命中保证。
 if [ -z "${NH:-}" ]; then say "      FAIL 判据没能读数（脚本或路径变了）"; FAILS=$((FAILS+1));
 elif [ "$NH" != "0" ]; then say "      FAIL 仍有 $NH 处「500 被说成网络故障」"; FAILS=$((FAILS+1)); fi
 # 反向自证：同一判据跑在改前 HEAD 上必须命中（否则 0 命中不可信）

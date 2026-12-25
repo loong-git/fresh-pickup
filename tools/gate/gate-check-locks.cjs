@@ -10,11 +10,6 @@ const BASE = process.argv[2] || null;
 // 只登记「会自发请求的出口」：生命周期 + 用户操作。内部的 load* 方法**不登记**——
 // 闸门按本仓设计装在调用方（一处判一次、toast 不重复），把 load* 列进来会产生结构性误报。
 const ENTRIES = {
-  "front-merchant/pages/dishes/dishes.vue": ["onShow", "applyFilters", "clearKeyword", "switchTab", "onCategoryChange", "resetFilters", "retryCategories"],
-  "front-merchant/pages/plan-orders/plan-orders.vue": ["onShow", "loadMore", "switchTab", "onDateChange", "clearDate", "resetFilters"],
-  "front-merchant/pages/pickup-plan/pickup-plan.vue": ["onShow", "stepDay", "goToday"],
-  "front-merchant/pages/marketing/marketing.vue": ["onShow"],
-  "front-merchant/pages/dashboard/dashboard.vue": ["onShow", "switchDays"],
   "front-partner/pages/verify/verify.vue": ["onShow", "submitVerify", "loadMore", "fetchList"],
   "front-partner/pages/store/store.vue": ["save", "load"],
   "front-partner/pages/arrival/arrival.vue": ["onShow", "confirmBatch", "reloadOneBatch", "loadBatches"],
@@ -27,8 +22,7 @@ const ENTRIES = {
 //   startRetryLock / coolingText(this.retryLock)，所以改前那两处 onShow 旁路被判成 GATE_VIA 放行。
 //   结论：**本脚本只能证"闸门没被删"，不能证"出口都被闸"**；覆盖证明请用动态探针
 //   （logs/scratch44/x2b-x4b-partner-probe.cjs：把真实方法体抠出来跑，retryLock>0 时一发不发才算数）。
-const EXEMPT = { "front-merchant/pages/workspace/workspace.vue": ["onShow"],
-  "front-partner/pages/arrival/arrival.vue": ["loadBatches"],
+const EXEMPT = { "front-partner/pages/arrival/arrival.vue": ["loadBatches"],
   "front-partner/pages/verify/verify.vue": ["fetchList"] };
 const GATE = /(retryLock|RetryLock|CoolingBlocked|_categoryRetryAt|retryGate|catRetryLock)/;
 

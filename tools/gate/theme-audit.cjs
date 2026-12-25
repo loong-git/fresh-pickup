@@ -5,7 +5,7 @@
 //      浅组每枚 --变量在深组必须有同名定义。缺一枚 = 一侧加了另一侧没跟，切到深色就渲染出
 //      未定义变量的浏览器回退值（P9 双主题「两组值整体生效」纪律的机器判据）。
 //      C 端 front/ 单主题、无深组，契约 §B4 明文登记豁免——本审计器不把 front/App.vue 放进对比对象。
-//   2. hex 残留：三移动端（front/、front-merchant/、front-partner/）+ 运营端（front-admin/src/）
+//   2. hex 残留：两移动端（front/、front-partner/）+ 运营端（front-admin/src/）
 //      全部 .vue 的 <style> 段内 hex 色值，超白名单即 FAIL（P9 系列「页面 scoped 色值全走 var(--c-*)」
 //      纪律的机器判据，防止字面色值回潮）。
 //   3. 过时禁值（P11-17 D1/D2/D4 新）：仅 front/ 面全文本扫描（.vue 全文不再只 style 段 + .js/.css/.scss/
@@ -58,16 +58,15 @@ const STALE_RES = STALE_HEX.map((x) => ({
 
 // 双组完整性对比对象（浅组选择器 → 深组选择器）。C 端 front/App.vue 单主题，契约登记豁免。
 const PAIRS = [
-  { file: "front-merchant/App.vue", light: ":root", dark: ":root.dark" },
   { file: "front-partner/App.vue", light: ":root", dark: ":root.dark" },
   { file: "front-admin/src/App.vue", light: ":root", dark: "html.dark" },
 ];
 
-// hex 扫描面（契约 §B4：三移动端 + 运营端全部 .vue）
-const ROOTS = ["front", "front-merchant", "front-partner", "front-admin/src"];
+// hex 扫描面（契约 §B4：两移动端 + 运营端全部 .vue）
+const ROOTS = ["front", "front-partner", "front-admin/src"];
 const SKIP_DIR = new Set(["node_modules", "unpackage", "dist", ".git", "static"]);
-// 四端 App.vue——「变量定义块」白名单只对它们生效（契约：白名单是变量定义块本身）
-const APP_VUES = new Set(["front/App.vue", "front-merchant/App.vue", "front-partner/App.vue", "front-admin/src/App.vue"]);
+// 三端 App.vue——「变量定义块」白名单只对它们生效（契约：白名单是变量定义块本身）
+const APP_VUES = new Set(["front/App.vue", "front-partner/App.vue", "front-admin/src/App.vue"]);
 
 // exts 缺省 [".vue"]＝既有 hex 残留扫描面（一字不变）；P11-17 过时禁值扫描传五扩展名复用同一遍历
 //（skip 目录与点开头目录——含 front/.backup-*——两口径天然同 rules，D2「全部跟踪文本文件」的
@@ -297,7 +296,7 @@ const failCount = findings.length;
 // 保持单行形态（f28 §13 say "  $(head -1 …)" 吃首行）；FAIL 计数含 STALE_HEX_HIT（退出码合并，D4）。
 console.log(`主题审计：双组完整性 ${pairsChecked} 组/${lightVars} 枚浅组变量，缺失 ${missingDark} 枚；hex 残留 ${hexResidue} 行（扫描 ${files.length} 个 .vue，命中 style 段字面 hex ${hexTotal} 处、白名单放行 ${whitelisted} 处）；过时禁值命中 ${staleLines} 行（front/ 全文本面 E02020/FF6600/0F7B4A/0B3D26，豁免：星位/公章/dead 标记/App.vue 变量块/注释），FAIL ${failCount} 条`);
 console.log("分类:", JSON.stringify(byKind, null, 0));
-console.log("口径备注：front/ 显式例外清单四档（.seal- 块／「P10-4 登记」锚行／FRONT_ALLOWED 八色值／注释行）之外，front/ 命中即真违规照 FAIL（P10-6 片3 收窄，含旧红回潮防线），四端已无「预期红」档。");
+console.log("口径备注：front/ 显式例外清单四档（.seal- 块／「P10-4 登记」锚行／FRONT_ALLOWED 八色值／注释行）之外，front/ 命中即真违规照 FAIL（P10-6 片3 收窄，含旧红回潮防线），三端已无「预期红」档。");
 console.log("");
 for (const x of findings.sort((p, q) => p.kind.localeCompare(q.kind) || norm(p.file).localeCompare(norm(q.file)) || p.line - q.line)) {
   // 路径打印统一正斜杠：f28 §13 按前缀过滤 C 端命中（grep -v '  front/'），

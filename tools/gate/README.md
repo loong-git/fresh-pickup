@@ -19,7 +19,7 @@
 ## 跑法（两条铁律）
 
 1. **必须在仓库根执行**。`pointer-audit.cjs` / `symbol-audit.cjs` / `pointer-nameable.cjs` 的 ROOTS 是
-   **相对当前工作目录**的（`backEnd/src/main`、`front-merchant`…），在子目录里跑会扫到 0 个文件、
+   **相对当前工作目录**的（`backEnd/src/main`、`front-partner`…），在子目录里跑会扫到 0 个文件、
    打印「可疑 0 条」——那是**空转的绿**，不是通过。
    正确：`bash tools/gate/f28-gate.sh`（在仓库根）。
 2. **取退出码一律 `cmd > file 2>&1; echo "EXIT: $?"`，绝不接管道**。`cmd | tail; echo $?` 拿到的是 `tail` 的状态码，
@@ -37,14 +37,14 @@
 运营端写死时长残留（§6）与**闸门引用数不得少于基线（§6b**，基线现场从 HEAD 算、不手填））、
 冷却时长（§7.6）、DRIFT 分流（§7.7）、敏感串（§8）、意外文件与反引号 lint（§9）、入库面行尾纯净（§9b）、push 前凭据普查（§10）、
 **push 前提交说明隐私普查（§10b，F-93 新；F-102 起有两面：① `origin/master..HEAD` 未推送区间命中即进 push 阻断清单，② `origin/master` 全链提交说明普查——已公开的那几条只能 GitHub 侧处置，所以走「存量」登记不卡本地提交；同时固定 `-F` 并补扫凭据清单）**、**树级隐私普查（§10c，F-94 新：扫 HEAD 树与已公开的 origin/master 树，正例改为**用清单自身做探针**——每条锚命中自己，读数必须**等于清单行数**；原先引用「脱敏前那次提交」，F-104 重写全历史后那个 SHA 当场失效、本节真的报红过一次，别再把它挂回历史 SHA 上；并对 HEAD 树做手机号形态普查，逐层 15→6→4 都有数，排除只做整串精确——实测整文件豁免会把未裁定的号从 4 吞成 0）**、**形状普查（§10e，F-103 新：它不读 `logs/.secret-list`，只按凭据的「长相」扫树——hex32 / PEM 私钥 / JWT / `AKIA|LTAI` / 引号包裹的 `key·secret·token·password` 长串 / **无引号赋值**（YAML、systemd `Environment=` 那种写法，要求值里至少有一个数字或大写，以避开 `replace-with-*` 占位符与 dev 约定值）共六个形状族；放行只认 `src/test/` 这一个路径键，且逐轮打印放行了哪几个文件各几行；正例是**同一条 `git grep -P -f`** 现吃一个合成的同形串，另配无凭据文件与占位符两侧的负例对照，防"恒返回真"和"见谁都报"）**、`.md` 跟踪禁令（§11）、
-**主题静态断言（§13，P10-4 B4 新：`theme-audit.cjs` 查商家/主理人 `:root`/`:root.dark` 与运营端 `:root`/`html.dark` 的双组完整性——浅组每枚 `--变量` 深组必须有同名定义，缺一枚即红；并扫四端全部 .vue 的 `<style>` 段 hex 残留超白名单即红（白名单：App.vue 变量定义块、主色底白字/成功实底近黑字特殊档、placeholder 行、注释剥离——注释判据与 pointer-audit 共用 block-comment-lines helper）。**C 端 front/ 豁免已收窄为显式例外清单（P10-6 片3，原「非旧红即豁免」宽口径废止）：① `.seal-` 拟物公章块 ② 含「P10-4 登记」锚的行 ③ FRONT_ALLOWED 八色值（评分星橙 #FF6600／微信支付绿 #07C160／免费领金族 #FFD84D/#FFE14D/#FFEDBE/#FFC55C/#FFF7F0/#E8F8EF，整 token 精确匹配、近邻变体不豁免）④ 注释行**——例外之外 front/ 命中即真违规照 FAIL（含旧红回潮防线，四端已无「预期红」档，读数直接看 FAIL 总数），`SKIP_THEME=1` 可跳过并在结论区留痕；P11-17 起 theme-audit 另扫 front/ 全文本面（.vue 全文+.js/.css/.scss/.json）的过时禁值（#E02020/#FF6600/#0F7B4A/#0B3D26，大小写不敏感整 token），豁免：评分星位/公章 .seal-/uni.scss dead 标记/App.vue 变量定义块/注释行——三端不扫（七期绿是现役品牌）；contrast-audit 增 C 端 :root 单主题语义对（报告型仍不进 FAILS））**、
+**主题静态断言（§13，P10-4 B4 新：`theme-audit.cjs` 查主理人 `:root`/`:root.dark` 与运营端 `:root`/`html.dark` 的双组完整性——浅组每枚 `--变量` 深组必须有同名定义，缺一枚即红；并扫三端全部 .vue 的 `<style>` 段 hex 残留超白名单即红（白名单：App.vue 变量定义块、主色底白字/成功实底近黑字特殊档、placeholder 行、注释剥离——注释判据与 pointer-audit 共用 block-comment-lines helper）。**C 端 front/ 豁免已收窄为显式例外清单（P10-6 片3，原「非旧红即豁免」宽口径废止）：① `.seal-` 拟物公章块 ② 含「P10-4 登记」锚的行 ③ FRONT_ALLOWED 八色值（评分星橙 #FF6600／微信支付绿 #07C160／免费领金族 #FFD84D/#FFE14D/#FFEDBE/#FFC55C/#FFF7F0/#E8F8EF，整 token 精确匹配、近邻变体不豁免）④ 注释行**——例外之外 front/ 命中即真违规照 FAIL（含旧红回潮防线，三端已无「预期红」档，读数直接看 FAIL 总数），`SKIP_THEME=1` 可跳过并在结论区留痕；P11-17 起 theme-audit 另扫 front/ 全文本面（.vue 全文+.js/.css/.scss/.json）的过时禁值（#E02020/#FF6600/#0F7B4A/#0B3D26，大小写不敏感整 token），豁免：评分星位/公章 .seal-/uni.scss dead 标记/App.vue 变量定义块/注释行——三端不扫（七期绿是现役品牌）；contrast-audit 增 C 端 :root 单主题语义对（报告型仍不进 FAILS））**、
 **README 与本脚本节号的一致性（§12，F-93d 新；它自指——新加一节而不写文档，这里就红）**。
 双向自验：脚本内 §4/§7 自带「变异自验」（拿改前 HEAD 当 fixture，必须命中），§7.5 主动喂哨兵证明 `grep -f` 真的会红，§10c 用「清单自身当探针」证明树级扫描不是空转（读数须等于清单行数；它原先挂的那个历史 SHA 在 F-104 重写历史后失效过一次），§10e 则是**两头都验**——正例不依赖树里恰好有真凭据（现造同形串），变异自验也**自造样本**：`git commit-tree` 造一个不挂任何 ref 的临时提交（树里放同形串），再走同一条 `git grep <rev>`，必须扫出恰 1 行。早期那版拿 `SHAPE_REF=HEAD~1` 当样本，F-104 重写历史后样本消失、那一跑退化成恒绿——**历史可以被重写，判据的样本不能挂在历史上**。
 已知盲区：见 §5b 与「.secret-list 缺失」两节。**「清单少登一项」这一类现在由 §10e 兜住了**——2026-10-22 的实测事故正是高德两把 key 从未登记进 `logs/.secret-list`，于是 §6/§10/§10c 连续多轮报「凭据 0 命中」，而我拿这个 0 当过 push 依据；清单驱动的判据，绿只证明**清单里没有**，不证明**树里没有**。§10e 与清单无关，所以它补的是这个结构性缺口；但它自己也有盲区，别看它绿就以为凭据普查闭合了：形状判据拦不住「base64 后再写」「拆段运行时拼接」「变量名不含 key/secret/token/password 的长随机串」这三类，那些只能靠 §10c 的清单侧与人工复核。**§10/§10b 的「只扫增量」那一条现在分两面补上了**——树面由 §10c 补（扫 HEAD 树与已公开的 origin 树），提交说明面由 §10b 第二段补（扫 `origin/master` 全链；2026-10-22 实测公开 170 条里有 1 条含锚，而这一条 §10b 旧版结构上永远看不见）。起因就是当年据此把"判据全绿"读成"隐私已清"，而公开那棵树本身命中 6 文件 / 29 行。
 **仍然不扫的一面必须说清**：origin **各历史点的树**（实测 159 个提交点里 138 个含锚、每点恒 29 行）不在门禁里现扫——那要对 170 个 rev 各跑一次全树 `git grep -F`，成本明显，且读数再多也不改变动作（同样只能 GitHub 侧处置）。它登记在 `docs/上线与二期要求清单.md` §6 与 `logs/scratch/pii-history-scan.txt`（只含哈希/计数/路径）。
 
 ### f27-gate.sh —— 纯注释批专用（「只许改注释、零行位移、面积受限」）
-判什么：改动面积（只许 `backEnd/src/main` + `backEnd/sql` + **四端全放**（`front`/`front-merchant`/`front-partner`/`front-admin`）+ `tools/gate`）、
+判什么：改动面积（只许 `backEnd/src/main` + `backEnd/sql` + **三端全放**（`front`/`front-partner`/`front-admin`）+ `tools/gate`）、
 非注释变更行必须 0、每文件 add == del、指针面可疑 = 0、DRIFT 总量只报数不判红（F-76 起，理由见下面基线那节）、
 .vue 用「模块模式」`node --check`、敏感串。
 `front/` 与 `front-admin/` 是 2026-10-20 用户授权纳进来的（原「契约 FC-5：这两处零字节」作废）。**纳进来不降低保护**：
@@ -68,7 +68,7 @@ f27 §2 的**退路**判据同步按扩展名分支——退路若比主路径�
 区间反序（REVERSED_RANGE）、目标文件名歧义（AMBIGUOUS/NOT_FOUND）。含三条修法：一条指针并列多号、
 **裸号回溯绑定**（BARE_ 前缀，`照 dishes.vue:187（data）/ :417` 这种号与名分离的形态）、
 **无扩展名类名指针**（CLASS_ 前缀，`MerchantDishServiceImpl:166` 这种不带 .java 的形态）。
-怎么让它红：在任一被扫描文件（`backEnd/src/main`、`backEnd/sql`、`front-admin/src`、`front-merchant`、`front-partner`、`front`）的注释里写
+怎么让它红：在任一被扫描文件（`backEnd/src/main`、`backEnd/sql`、`front-admin/src`、`front-partner`、`front`）的注释里写
 `ResponseUtil.java:2`（该文件第 2 行是空行）→ 报 SUSPECT_EMPTY；写 `ResponseUtil.java:9999` → 报 OUT_OF_RANGE。删掉即回绿。
 （F-48 这两条在 `logs/scratch69/pa/` 搭的**隔离最小树**里实测过，没碰真实源码：ROOTS 是相对 cwd 的，
 所以拿一个临时目录当「假仓库根」就能自验，不必污染工作区。）
@@ -95,7 +95,7 @@ f27 §2 的**退路**判据同步按扩展名分支——退路若比主路径�
   候选判据是①号超出本文件行数、②号的落点是空行/收尾符、③同句与前一行没有可绑文件名。假阳的三个真实来源：
   - 目标其实**具名了，只是类名不带 `.java` 后缀**（`OrderServiceImpl#maskPhone（现位于 :397-399）`、
     `AdminServiceImpl#writeAudit :546-561`）——按扩展名找文件名的判据一律漏读；
-  - 名字在**同一个注释块的 2~3 行之前**（`workspace.vue` 那段先在 :24 点名 `front-merchant/api/index.js:207-211`，
+  - 名字在**同一个注释块的 2~3 行之前**（`workspace.vue` 那段先在 :24 点名原 `front-merchant/api/index.js:207-211`（该端 2026-12-25 已下线），
     到 :26 才写「（:404 与 :547）」，而那两个号确实都落在 `reject({ code: -1, message: '网络异常' })` 上，坐标精确）；
   - 中文注释里的 `:21402-21415` 是**微信小程序地理位置错误码**，不是行号——任何 `:[0-9]{2,3}` 形态的号码判据都会把它咬进来。
   结论：**同文件裸号的"证伪"在本仓中文注释形态下没有可靠的机器口径**，只有语义核对能判；
@@ -139,7 +139,7 @@ f27 §2 的**退路**判据同步按扩展名分支——退路若比主路径�
 **已知盲区（F-48 实测补记，别踩）**：本工具用 `path.join(__dirname, "..", "..", <端路径>)` 反推仓库根。
 **根算错时它不报错，而是打印 `SKIP <端>: 找不到 …` 并照常「合计违例 0 条 / 退出码 0」——一条静默假绿。**
 门禁 §7.6 只 `tail -1` 审计输出，看不见那两行的 SKIP。所以：改完本工具或搬动它之后，
-必须**直接跑一次看全文**，确认出现 `=== front-partner：全绿` 与 `=== front-merchant：全绿` 两行，而不是任何 SKIP。
+必须**直接跑一次看全文**，确认出现 `=== front-partner：全绿` 这一行，而不是任何 SKIP。
 
 ### drift-triage.cjs —— 把 `--drift` 的线索预分成三档
 判什么：注释行里的英文标识符是否出现在目标行 ±WINDOW（现取 **±1**，F-40 从 ±3 收到 ±1）窗口内。

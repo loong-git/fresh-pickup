@@ -8,7 +8,6 @@ const path = require("path");
 
 const ENDS = [
   { name: "front-partner", api: "front-partner/api/index.js", pages: "front-partner/pages" },
-  { name: "front-merchant", api: "front-merchant/api/index.js", pages: "front-merchant/pages" },
 ];
 const SKIP_DIR = new Set(["node_modules", "unpackage", "dist", ".git", "target", "static"]);
 

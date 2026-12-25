@@ -2,7 +2,7 @@
   <view class="page-container">
     <!-- ==================== 1. 日期条（首屏默认明日，见 tomorrowStr 的理由） ====================
              显示值优先取后端回显的 data.date（arrivals 端点确实回显，PartnerStoreServiceImpl 里 data.put("date", ...)）；
-             步进基准用本次请求带出去的 queryDate（照 pickup-plan.vue 的 stepDay 定稿）——慢网下连点时回显
+             步进基准用本次请求带出去的 queryDate（原商家端备货单页，2026-12-25 P12-2 已下线，其 stepDay 定稿）——慢网下连点时回显
              还是上一轮的日期，以它为准会把第 2、3 次点击算成同一天的 +1，点击被吞掉。 ==================== -->
     <view class="card date-card">
       <view class="date-field-row">
@@ -33,7 +33,7 @@
              旧句「本页只显门店 N 的批次，一期不提供选店」已废弃 -->
         <text v-if="!showStorePicker" class="date-note">{{ storeNote }}</text>
         <!-- P11-23（D2）：多店出「门店」选择器。形状照仓内 selector picker 先例
-             （front-merchant/pages/dishes/dishes.vue 的类目 picker：mode=selector + :range + :value +
+             （原商家端商品列表页，2026-12-25 P12-2 已下线，其类目 picker：mode=selector + :range + :value +
              @change，触发行值+箭头同构）。只允许选具体店、不提供「全部」——「全部」正是审计实证的
              盲区形态（后端 min(storeIds) 只回一家，也没有全量端点）。冷却期与日期步进撞同一读桶，
              闸门照 stepDay/goToday 姿势只拦在 onStorePick 方法首行，灰态复用 .date-pill-disabled -->
@@ -140,7 +140,7 @@
 
 <script>
 // 主理人到货批次（F-18.17 §3）：GET /api/partner/arrivals?date= 按日读批次 + 确认到货。
-// 页面纪律与核销台同一套（母版 front-merchant/pages/pickup-plan/pickup-plan.vue）：
+// 页面纪律与核销台同一套（原商家端备货单页，2026-12-25 P12-2 已下线）：
 // ① 四态单值互斥 loading|error|empty|ready；② 冷却锁只在 code===429 起；③ onUnload 成对清定时器；
 // ④ 请求全走 @/api/index.js（本页零原生请求）；⑤ 只渲染后端白名单键，缺键就如实不渲染，
 //    绝不为了「页面好看」去前端 JOIN 别的接口补数据。
@@ -163,7 +163,7 @@ const CONFIRMABLE_STATUS = ['planned', 'arriving']
 const BATCH_CONFIRMED = 'confirmed'
 const BATCH_SHORT = 'short'
 
-// 批次状态中文说法：字典里没有的值原样透出，不替后端猜中文名（同 plan-orders.vue 的 STATUS_TEXT 那条纪律）
+// 批次状态中文说法：字典里没有的值原样透出，不替后端猜中文名（原商家端供货明细页，2026-12-25 P12-2 已下线，其 STATUS_TEXT 那条纪律）
 const STATUS_TEXT = { planned: '计划到货', arriving: '到货中', confirmed: '已确认', short: '已登记短少' }
 const STATUS_TONE = { planned: 'info', arriving: 'warn', confirmed: 'ok', short: 'err' }
 
@@ -208,7 +208,7 @@ export default {
       // FE-12：「只重拉这一条」失败的降级提示位（true = 屏上状态可能偏旧，页尾给一行实话）
       batchRefreshFailed: false,
       // 429 冷却剩余秒数与驱动它的定时器（onUnload 成对清）
-      // X-1 拆锁（母版 dishes.vue catRetryLock）：retryLock = 读侧闸门（loadBatches 撞 arrivals 读桶，
+      // X-1 拆锁（原商家端商品列表页，2026-12-25 P12-2 已下线，其 catRetryLock）：retryLock = 读侧闸门（loadBatches 撞 arrivals 读桶，
       // 本页刻意不给读入口装闸门，见 loadBatches 注释），writeRetryLock = 写侧闸门（confirmBatch 撞确认写桶）。
       // 共用一枚时：读侧一次非 429 失败的 stopRetryLock() 会把写侧闸门清成 0——这正是本页的实病。
       retryLock: 0,
@@ -219,7 +219,7 @@ export default {
       // retryLock / writeRetryLock 降级为「每秒由锚点现算出来的读数」，判据名一个都不改
       // （模板、confirmBatch 首行、reloadOneBatch 首行、feedbackText 仍读那两枚派生值）。
       // 改前是 setInterval 里 -- 自减：H5 后台标签页会把 interval 压到远慢于 1 秒，回到前台时屏上的数
-      // 比真实剩余少。形状照 front-merchant/pages/dish-edit/dish-edit.vue 的 writeGates.retryAt +
+      // 比真实剩余少。形状照原商家端商品编辑页（2026-12-25 P12-2 已下线）的 writeGates.retryAt +
       // writeGateRemaining（同仓已验收的那份设计），本页不另起第三套闸门抽象；
       // 锚点仍只由 api 层 retrySecondsOf 转述的后端秒数换算，页内零推算时长。
       // 两把锁的锚点各自独立（X-1 拆锁语义不变），stop*/onUnload 成对归零：残留值会让下一实例读到上一实例的数字。
@@ -234,7 +234,7 @@ export default {
       if (this.errorCode === 429) return coolingText()
       if (this.errorCode === 403) return '暂无权限查看到货批次，请回工作台确认账号状态'
       if (this.errorCode === 404) return '到货批次接口暂不可用，可能是后端服务还没更新，请稍后重试'
-      // X-2b（四路分流，母版 front-merchant/pages/dashboard/dashboard.vue 的同名 computed）：500 是服务端
+      // X-2b（四路分流，原商家端数据看板页，2026-12-25 P12-2 已下线，其同名 computed）：500 是服务端
       // 承认自己处理出错，同屏第二行透出的正是它那句原文，第一行却叫主理人去查网络——因果方向相反
       if (this.errorCode === 500) return '到货批次加载失败，服务端处理出错，稍后重试'
       // 只有网络层失败才许出现「网络」字样：front-partner/api/index.js 的 request fail 支回 code:-1 /
@@ -286,15 +286,15 @@ export default {
     this.writeRetryLock = this.writeRetryLockRemaining()
     // 每次进入重拉（确认动作在别的页/别的设备做过也要第一时间反映）。
     // 不传 resetView：日期没变就不该把已有卡片整页换成加载态白卡（静默重拉成功后直接覆盖，
-    // 姿势照 pickup-plan.vue 的 onShow）
+    // 姿势照原商家端备货单页，2026-12-25 P12-2 已下线，其 onShow）
     if (!this.queryDate) this.queryDate = this.tomorrowStr()
     // X-4b：回页重拉要过读侧闸门。onShow 属「页面自己发的请求」而不是用户的点击，所以它没有旁路资格——
     // 批次页与核销台来回切几次就是在往 arrivals 读桶（PartnerController#arrivals，USER 30/60）连续续发。
     // 闸门只加在**这一处调用点**，loadBatches 本体保持无闸门（那条豁免是刻意的：用户主动步进/回到今天
     // 必须立发，否则日期条已变、卡片还是上一天，而 ready 态没有重试入口，那一下就永久丢了）。
-    // 被拦时静默、不给 toast（dishes/marketing/dashboard 三页的 onShow 母版同形；冷却中的秒数本来就写在屏上：
+    // 被拦时静默、不给 toast（原商家端商品列表、营销、数据看板三页，2026-12-25 P12-2 已下线，其 onShow 母版同形；冷却中的秒数本来就写在屏上：
     // 本屏只有错误卡那一行「Ns后可重试」——本页无分页，不存在核销台那种「加载更多」第二处）。
-    // 刻意不复制商家端 dishes 页的「刚从新增页返回」例外：本页没有写页可跳（确认就在页内做，
+    // 刻意不复制原商家端商品列表页（已下线）的「刚从新增页返回」例外：本页没有写页可跳（确认就在页内做，
     // 成功后已经 patchBatch 就地变色 + reloadOneBatch 补拉），唯一的外跳是 403 时 reLaunch 回工作台，
     // 那条路上没有任何「回页必须立刻重拉」的新写入。
     if (this.retryLock > 0) return
@@ -353,7 +353,7 @@ export default {
       const s = this.stores[this.storeIndex]
       return (s && s.id !== null && s.id !== undefined && s.id !== '') ? s.id : null
     },
-    // picker change（形状照商家端 dishes.vue 的 onCategoryChange：Number 洗值卡界 + 冷却首行早退）。
+    // picker change（形状照原商家端商品列表页，2026-12-25 P12-2 已下线，其 onCategoryChange：Number 洗值卡界 + 冷却首行早退）。
     // 换店与换日期同性质：整屏数据换了主体，按 resetView 退回加载态（照 stepDay 姿势）；
     // 在飞守卫不用另写——loadBatches 自带 _loadingBatches/_reloadQueued，店维度过期判定会把
     // 旧店回包丢弃并队列重发
@@ -373,7 +373,7 @@ export default {
         this._reloadQueued = true
         return
       }
-      // 请求侧刻意不设 retryLock 闸门（姿势照 plan-orders.vue 的 fetchList），冷却期改由**控件侧**拦：
+      // 请求侧刻意不设 retryLock 闸门（姿势照原商家端供货明细页，2026-12-25 P12-2 已下线，其 fetchList），冷却期改由**控件侧**拦：
       // stepDay/goToday 在 retryLock>0 时禁用并首行早退，onShow 与 reloadOneBatch 各自首行也早有同一道判定。
       // 这条注释原来反对的是「请求后 gate」那种做法——那样日期条已变、卡片还是上一天，而 ready 态没有任何
       // 重试入口，那一下就真的永久丢了。**这句原意依然成立，也没有被我们请回来**：
@@ -546,7 +546,7 @@ export default {
       this.feedbackMap = Object.assign({}, this.feedbackMap, { [key]: { tone, text } })
       this.showToast(text)
     },
-    // ==================== 日期步进（基准优先 queryDate，照 pickup-plan.vue 的 stepDay） ====================
+    // ==================== 日期步进（基准优先 queryDate，原商家端备货单页，2026-12-25 P12-2 已下线，其 stepDay） ====================
     stepDay(delta) {
       // P4-5 S5（D3）：读侧闸门未清就一步都不走，而且**先看闸门再改 queryDate**——
       // 模板的禁用态要等一次重渲染才生效，同帧两击照样会打出去（P4-4 刚实测过这条），
@@ -693,7 +693,7 @@ export default {
       const s = (it && it.shortReason) == null ? '' : String(it.shortReason).trim()
       return s
     },
-    // ==================== 429 冷却（照 plan-orders.vue 同款；F-25/P-3 起入参是错误对象） ====================
+    // ==================== 429 冷却（照原商家端供货明细页，2026-12-25 P12-2 已下线，同款；F-25/P-3 起入参是错误对象） ====================
     // 只在 code===429 起（页面纪律 ②）：调用点在 catch 里判过码
     // X-1 拆锁：startRetryLock/stopRetryLock 只管读侧闸门 retryLock（loadBatches 撞 arrivals 读桶）；
     // 写侧闸门另有 startWriteRetryLock/stopWriteRetryLock 一对（confirmBatch），两把锁互不覆盖。
@@ -703,7 +703,7 @@ export default {
       // （与 apply/login/workspace 那一族同形，消除同名方法两种语义）。原先这里那道
       // `Number(seconds) > 0 ? seconds : RETRY_FALLBACK_SECONDS` 二次兜底已删——回落只能有一个出处，
       // 两处各算一遍正是「拷一行就静默失效」的源头。闸门值与改前逐 case 等值（见 logs/scratch26 探针）。
-      // P4-5 S6（D5）：闸门真值改存墙上时钟锚点，秒数只由它派生（形状照 dish-edit 的
+      // P4-5 S6（D5）：闸门真值改存墙上时钟锚点，秒数只由它派生（形状照原商家端商品编辑页，2026-12-25 P12-2 已下线，其
       // 「g.retryAt = Date.now() + retrySecondsOf(...) * 1000」+ 立刻取一次派生值）。
       // 上面那条 F-25/P-3 的纪律一字未动：秒数唯一出处仍是 api 层 retrySecondsOf，页内零推算；
       // 未被节流的正常路径上，派生读数与改前的自减值逐 tick 相等（起闸那刻就是整轮秒数）。
@@ -756,7 +756,7 @@ export default {
     },
     // ==================== H5 页面滚轮兜底 ====================
     // #ifdef H5
-    // 本页无分页，所以只接管滚动、不判底（判底翻页那一段是 plan-orders 的清单页才需要的）
+    // 本页无分页，所以只接管滚动、不判底（判底翻页那一段是原商家端供货明细页，已下线，的清单页才需要的）
     onPageWheel(e) {
       let pages = []
       try {
@@ -807,7 +807,7 @@ export default {
   background-color: var(--c-fill); border: 1rpx solid var(--c-border); border-radius: 999rpx; padding: 12rpx 24rpx;
 }
 .date-note { flex: 1; min-width: 0; font-size: 20rpx; color: var(--c-text-4); line-height: 1.4; }
-/* P11-23：多店门店选择器触发行（形状照商家端 dishes.vue 类目 picker 的值+箭头同构）。
+/* P11-23：多店门店选择器触发行（形状照原商家端商品列表页，2026-12-25 P12-2 已下线，其类目 picker 的值+箭头同构）。
    零新色值：文字档直接复用 .date-note，灰态复用 .date-pill-disabled，箭头只补布局、色用同一 var 族 */
 .store-picker { flex: 1; min-width: 0; display: block; }
 .store-picker-row { display: flex; align-items: center; gap: 6rpx; min-width: 0; }
@@ -846,14 +846,14 @@ export default {
 }
 .item-qty { flex-shrink: 0; font-size: 24rpx; color: var(--c-text-2); line-height: 1.5; font-variant-numeric: tabular-nums; }
 .item-empty { font-size: 24rpx; color: var(--c-text-4); line-height: 1.5; }
-/* 缺货说明行：危险语义红 --c-danger（缺货是错误事实，不是待办警示；照商家端 plan-orders 缺货族的危险红口径） */
+/* 缺货说明行：危险语义红 --c-danger（缺货是错误事实，不是待办警示；照原商家端供货明细页，2026-12-25 P12-2 已下线，缺货族的危险红口径） */
 .item-short { flex-basis: 100%; font-size: 22rpx; color: var(--c-danger); opacity: .8; line-height: 1.4; }
 .item-tag {
   flex-shrink: 0; font-size: 20rpx; font-weight: 600; line-height: 1.4;
   border-radius: 8rpx; padding: 4rpx 12rpx;
 }
 .batch-tag-info { color: var(--c-text-2); background-color: var(--c-fill); }
-/* 未确认=待办警示：警示橙暗底（--c-warn/--c-warn-soft），照商家端 plan-orders .item-tag-unpaid 口径 */
+/* 未确认=待办警示：警示橙暗底（--c-warn/--c-warn-soft），照原商家端供货明细页，2026-12-25 P12-2 已下线，.item-tag-unpaid 口径 */
 .batch-tag-warn { color: var(--c-warn); background-color: var(--c-warn-soft); }
 /* 已确认=成功态实底（--c-ok 亮绿底配近黑字保 AA，暗色下白字会跌穿 4.5:1；照商家端 .badge-on/.audit-approved 口径） */
 .batch-tag-ok { color: #0A0A0B; background-color: var(--c-ok); }
