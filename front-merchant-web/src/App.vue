@@ -20,6 +20,17 @@
           </span>
           <span class="side-label">工作台</span>
         </router-link>
+        <!-- P12-3 第二批：商品管理（/dishes 与其下的新增/编辑页一并高亮） -->
+        <router-link to="/dishes" class="nav-link" :class="{ active: isActive('/dishes') || inDishes }">
+          <span class="side-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+          </span>
+          <span class="side-label">商品管理</span>
+        </router-link>
       </nav>
       <div class="side-user">
         <div class="side-avatar">鲜</div>
@@ -67,7 +78,7 @@
 </template>
 
 <script setup>
-// P12-3 商家网页版外壳：侧栏（仅工作台入口）+ 顶栏（主题切换 + 商家端标签）+ 路由出口
+// P12-3 商家网页版外壳：侧栏（工作台 + 商品管理）+ 顶栏（主题切换 + 商家端标签）+ 路由出口
 // 403 全局出口照 front-admin：只提示换账号，不清 token 不自动跳登录
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -77,6 +88,8 @@ import { getMerchantMe, getStoredToken, logout, setForbiddenHandler } from './ap
 const route = useRoute()
 const showChrome = computed(() => route.path !== '/login')
 const isActive = (path) => route.path === path
+// P12-3 第二批：/dishes 下挂的新增与编辑页也点亮「商品管理」
+const inDishes = computed(() => route.path.indexOf('/dishes/') === 0)
 const onLogout = () => logout()
 
 const sideCollapsed = ref(false)

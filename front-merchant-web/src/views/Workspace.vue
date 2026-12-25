@@ -57,10 +57,28 @@
         <div v-if="todayStatTime" class="kpi-time">拉取于 {{ todayStatTime }}</div>
       </div>
 
-      <!-- P12-3 入口卡片：后续批开放，本批禁用态占位 -->
+      <!-- P12-3 入口卡片：商品管理已启用（/dishes），其余五张本批禁用态占位 -->
       <div class="card entry-card">
         <div class="entry-card-title">业务入口</div>
         <div class="entry-grid">
+          <!-- 商品管理：可点入口（P12-3 第二批接通），其余五个 disabled 占位 -->
+          <button
+            type="button"
+            class="entry-item entry-item-live"
+            title="进入商品管理"
+            @click="goDishes"
+          >
+            <span class="entry-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+            </span>
+            <span class="entry-name">商品管理</span>
+            <span class="entry-desc">上新 / 改价 / 库存</span>
+            <span class="entry-open">进入管理</span>
+          </button>
           <button
             v-for="entry in disabledEntries"
             :key="entry.key"
@@ -71,9 +89,6 @@
           >
             <span class="entry-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path v-if="entry.key === 'goods'" d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                <line v-if="entry.key === 'goods'" x1="3" y1="6" x2="21" y2="6"></line>
-                <path v-if="entry.key === 'goods'" d="M16 10a4 4 0 0 1-8 0"></path>
                 <rect v-if="entry.key === 'stock'" x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
                 <path v-if="entry.key === 'stock'" d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
                 <line v-if="entry.key === 'dashboard'" x1="18" y1="20" x2="18" y2="10"></line>
@@ -101,7 +116,14 @@
 // P12-3 商家网页版工作台首页（最小闭环）：商家资料 + 今日 KPI 三格 + 待办徽标 + 后续模块占位
 // 每路失败各自静默（徽标失败不显、KPI 失败整卡不显），不挡工作台不弹错
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { getMerchantMe, getMerchantPickupPlan, getMerchantStat, getPendingReplyCount } from '../api'
+
+const router = useRouter()
+// P12-3 第二批：工作台「商品管理」入口点进列表页
+const goDishes = () => {
+  router.push('/dishes')
+}
 
 const viewState = ref('loading')
 const errorText = ref('')
@@ -142,7 +164,6 @@ const auditText = computed(() => {
 const auditTagType = computed(() => (auditStatus.value === 'approved' ? 'success' : auditStatus.value === 'rejected' ? 'danger' : 'warning'))
 
 const disabledEntries = computed(() => [
-  { key: 'goods', title: '商品管理', desc: '上新 / 改价 / 库存', badge: 0 },
   { key: 'stock', title: '备货单', desc: '备货 / 发货', badge: todayStockBadge.value },
   { key: 'dashboard', title: '数据看板', desc: '销量 / 取消', badge: 0 },
   { key: 'marketing', title: '营销参与态', desc: '秒杀 / 免费领', badge: 0 },
@@ -367,6 +388,23 @@ onMounted(() => {
   font-size: 12px;
   line-height: 1.5;
   color: var(--el-text-color-secondary);
+}
+.entry-item-live {
+  cursor: pointer;
+  opacity: 1;
+}
+.entry-item-live:hover {
+  border-color: var(--el-color-primary-light-5);
+  background: var(--mw-card);
+  color: var(--el-text-color-regular);
+}
+.entry-item-live .entry-name {
+  color: var(--el-text-color-primary);
+}
+.entry-open {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--el-color-primary);
 }
 .entry-soon {
   margin-top: 2px;

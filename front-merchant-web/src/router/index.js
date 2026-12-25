@@ -1,4 +1,4 @@
-// P12-3 商家网页版路由：本批仅登录页 + 工作台首页
+// P12-3 商家网页版路由：登录页 + 工作台 + 商品管理（列表 / 新增 / 编辑）
 // 单向依赖 router → api；api 层 401 跳转通过注册回调实现
 import { createRouter, createWebHistory } from 'vue-router'
 import { getStoredToken, setUnauthorizedHandler } from '../api'
@@ -15,6 +15,25 @@ const routes = [
     path: '/workspace',
     name: 'workspace',
     component: () => import('../views/Workspace.vue'),
+    meta: { requiresAuth: true }
+  },
+  // P12-3 第二批：商品管理列表 + 商品编辑/新增（P12-3 契约 §1 选「/dishes/new + /dishes/:id/edit」形态）
+  {
+    path: '/dishes',
+    name: 'dishes',
+    component: () => import('../views/Dishes.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/dishes/new',
+    name: 'dish-new',
+    component: () => import('../views/DishEdit.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/dishes/:id/edit',
+    name: 'dish-edit',
+    component: () => import('../views/DishEdit.vue'),
     meta: { requiresAuth: true }
   },
   // 未知路径统一回工作台（登录守卫会拦未登录用户）
